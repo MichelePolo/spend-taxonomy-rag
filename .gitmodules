@@ -1,0 +1,3 @@
+[submodule "references/GemmaDesk"]
+	path = references/GemmaDesk
+	url = https://github.com/GarauGarau/GemmaDesk.git

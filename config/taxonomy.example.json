@@ -1,0 +1,11 @@
+{
+  "version": "synthetic-v0",
+  "status": "example_only_not_corporate_taxonomy",
+  "nodes": [
+    {"id": "EX-SW", "level": 1, "label": "Software e licenze"},
+    {"id": "EX-HW", "level": 1, "label": "Infrastruttura hardware"},
+    {"id": "EX-PS", "level": 1, "label": "Servizi professionali"},
+    {"id": "EX-CLOUD", "level": 1, "label": "Servizi cloud e connettività"}
+  ],
+  "notes": "L1 illustrativi da sostituire con la proposta aziendale. L2/L3 da scoprire e revisionare. L4 proviene solo dalle righe ordine."
+}

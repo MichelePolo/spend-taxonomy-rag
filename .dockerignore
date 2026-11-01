@@ -1,0 +1,13 @@
+.git
+.venv
+__pycache__
+**/__pycache__
+references
+data
+models
+artifacts
+.env
+.env.*
+*.sqlite*
+.pytest_cache
+.ruff_cache

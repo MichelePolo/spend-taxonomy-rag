@@ -1,0 +1,23 @@
+# Build manuale futuro. Nessun peso viene incluso nell'immagine.
+FROM debian:bookworm-slim AS build
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential cmake git ca-certificates libssl-dev \
+    && rm -rf /var/lib/apt/lists/*
+ARG LLAMA_COMMIT=3e4dfa8f39f904e681737d9f512a6e6338d848aa
+WORKDIR /src
+RUN git init && git remote add origin https://github.com/ggml-org/llama.cpp.git \
+    && git fetch --depth 1 origin "$LLAMA_COMMIT" && git checkout --detach FETCH_HEAD
+# CPU generica: niente -march=native, CUDA o accesso alla GPU host.
+RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF \
+    -DGGML_CUDA=OFF -DGGML_VULKAN=OFF -DBUILD_SHARED_LIBS=OFF \
+    -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=ON \
+    && cmake --build build --target llama-server --parallel 2
+
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgomp1 libstdc++6 libssl3 ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=build /src/build/bin/llama-server /usr/local/bin/llama-server
+USER 10001:10001
+EXPOSE 8080
+ENTRYPOINT ["llama-server"]

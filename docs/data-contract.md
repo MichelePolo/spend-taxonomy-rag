@@ -1,0 +1,56 @@
+# Dati di ingresso e tassonomia
+
+Il formato effettivo degli ordini e la proposta aziendale L1 non sono ancora
+disponibili. La base usa un CSV canonico; estrattori PDF/DOCX/XLSX e OCR delle
+scansioni saranno implementati dopo aver esaminato esempi anonimizzati.
+
+## Una riga CSV per voce ordine
+
+UTF-8, separatore virgola, intestazioni univoche. Campi con virgole o newline
+racchiusi tra doppi apici. Importi con punto decimale, senza separatori delle
+migliaia; importi negativi ammessi per storni. Non effettuare somme tra valute
+diverse senza una politica di cambio esplicita.
+
+| Campo | Obbligatorio | Significato |
+| --- | --- | --- |
+| order_id | sì | Identificativo ordine stabile, stringa |
+| line_id | sì | Identificativo riga nell'ordine, stringa |
+| description | sì | L4 originale, senza riscrittura |
+| source_ref | sì | Riferimento documento e pagina/riga verificabile |
+| supplier | no | Fornitore, utile al revisore ma non scorciatoia per categorizzare |
+| amount | no | Decimal, non float; vuoto = sconosciuto |
+| currency | no | Codice di tre lettere maiuscole, default EUR |
+
+Il controllo della valuta è sintattico, non una validazione contro un registro
+ISO. Gli identificativi mantengono gli zeri iniziali. Stessa descrizione su ordini
+diversi rimane una riga distinta. File con colonne inattese o righe non valide
+vengono rifiutati: il mapping verso lo schema deve essere esplicito.
+
+## Gerarchia
+
+`config/taxonomy.example.json` è un esempio sintetico, non una proposta aziendale.
+L1 sarà importato con versione, ID stabili, etichette e definizioni, eventuali
+codici legacy, esempi e confini delle categorie. L2 e L3 avranno ID indipendenti
+dalle etichette, padre obbligatorio al livello precedente e provenienza del run.
+La gerarchia deve essere aciclica; il vincolo sui livelli impedisce cicli.
+
+L4 è una riga ordine collegata al percorso, non un nodo di catalogo generato.
+Conservare sempre `order_id`, `line_id`, descrizione originale e fonte. Una voce
+che include più servizi resta ambigua finché non è revisionata; non dividere
+importi o creare sottorighe artificiali senza evidenza.
+
+Stati previsti: `unassigned`, `proposed`, `approved`, `rejected`. Il contratto
+`Assignment` già verifica padre/figlio, percorso completo ed evidenza per
+l'approvazione. Persistenza dei cambi di stato, identità del revisore e audit
+sono ancora da implementare.
+
+## Export previsto
+
+Colonne: ID ordine/riga, L1/L2/L3 ID ed etichette, L4 originale, fonte, importo e
+valuta, versione tassonomia, stato, evidenze, motivazione e data/revisore.
+Le proposte di miglioramento L1 devono essere in un export separato con mapping
+tra vecchio e nuovo catalogo. Una vista aggregata può contare righe e spesa;
+non deve perdere la possibilità di risalire all'ordine originario.
+
+I dati reali vanno in `data/` e non nelle fixture. La riproducibilità su GitHub
+si basa esclusivamente su esempi sintetici.

@@ -1,0 +1,21 @@
+.DEFAULT_GOAL := help
+PYTHON ?= python3
+export PYTHONPATH := src
+export PYTHONDONTWRITEBYTECODE := 1
+export OMP_NUM_THREADS := 1
+export OPENBLAS_NUM_THREADS := 1
+export NUMBA_NUM_THREADS := 1
+
+.PHONY: help test check demo doctor
+help:
+	@echo "make check   Test offline e validazione Compose; nessun container o modello"
+	@echo "make demo    Valida solo il CSV sintetico"
+	@echo "make doctor  Mostra lo stato dello scaffold senza rete"
+test:
+	$(PYTHON) -m unittest discover -s tests -v
+check: test
+	docker compose --profile dev --profile test --profile inference config --quiet
+demo:
+	$(PYTHON) -m spend_rag.cli validate-csv fixtures/orders.synthetic.csv
+doctor:
+	$(PYTHON) -m spend_rag.cli doctor

@@ -1,0 +1,13 @@
+order_id,line_id,description,source_ref,supplier,amount,currency
+DEMO-001,1,Canone annuale 25 licenze sviluppo IDE,demo://orders/001#line=1,Fornitore sintetico A,2500.00,EUR
+DEMO-002,1,Server rack 2U 256GB RAM e supporto 3 anni,demo://orders/002#line=1,Fornitore sintetico B,9800.00,EUR
+DEMO-002,2,Storage SSD enterprise 3.84TB,demo://orders/002#line=2,Fornitore sintetico B,1200.00,EUR
+DEMO-003,1,Consulenza architettura Kubernetes 10 giornate,demo://orders/003#line=1,Fornitore sintetico C,7000.00,EUR
+DEMO-004,1,Sviluppo integrazione API gestionale sprint 4,demo://orders/004#line=1,Fornitore sintetico D,12000.00,EUR
+DEMO-005,1,Cloud compute VM produzione ottobre,demo://orders/005#line=1,Fornitore sintetico E,760.50,EUR
+DEMO-006,1,Rinnovo supporto firewall datacenter,demo://orders/006#line=1,Fornitore sintetico F,1800.00,EUR
+DEMO-007,1,Prestazioni professionali come da accordi,demo://orders/007#line=1,Fornitore sintetico G,3000.00,EUR
+DEMO-008,1,Licenza backup workload virtuali,demo://orders/008#line=1,Fornitore sintetico H,900.00,EUR
+DEMO-009,1,Servizio housing rack e alimentazione,demo://orders/009#line=1,Fornitore sintetico I,1500.00,EUR
+DEMO-010,1,Software development services - backend maintenance,demo://orders/010#line=1,Fornitore sintetico J,4800.00,EUR
+DEMO-011,1,Storno canone licenze mese precedente,demo://orders/011#line=1,Fornitore sintetico A,-100.00,EUR
