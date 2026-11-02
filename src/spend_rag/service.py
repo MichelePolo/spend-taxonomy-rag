@@ -2,6 +2,7 @@
 
 import csv
 import io
+from collections import defaultdict
 from dataclasses import asdict
 
 from spend_rag.embeddings import LlamaEmbeddings
@@ -80,3 +81,34 @@ def export_csv(repository: Repository, run_id: str) -> str:
 
 def line_dict(line) -> dict:
     return {**asdict(line), "amount": str(line.amount) if line.amount is not None else None}
+
+
+def review_catalogue(repository: Repository, run_id: str) -> list[dict]:
+    """Una voce per gruppo, conteggi ed esempi originali per la revisione umana."""
+    run = repository.run(run_id)
+    members = defaultdict(list)
+    for record in export_records(repository, run_id):
+        for level in (2, 3):
+            if record[f"l{level}_id"]:
+                members[record[f"l{level}_id"]].append(record)
+    catalogue = []
+    for node in run["nodes"]:
+        if node["level"] == 1:
+            continue
+        rows = members[node["id"]]
+        examples = {}
+        for row in rows:
+            if row["l4_description"] not in examples and len(examples) < 5:
+                examples[row["l4_description"]] = row["source_ref"]
+        catalogue.append(
+            {
+                **node,
+                "purchase_rows": len(rows),
+                "distinct_descriptions": len({row["l4_description"] for row in rows}),
+                "suppliers": len({row["supplier"] for row in rows}),
+                "examples": [
+                    {"description": text, "source_ref": source} for text, source in examples.items()
+                ],
+            }
+        )
+    return catalogue

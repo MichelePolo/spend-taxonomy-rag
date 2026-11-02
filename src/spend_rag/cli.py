@@ -45,6 +45,7 @@ def main() -> int:
     command.add_argument("--min-l1-score", type=float, default=0.7)
     command.add_argument("--min-l1-margin", type=float, default=0.03)
     command.add_argument("--min-cluster-size", type=int, default=5)
+    command.add_argument("--l2-min-cluster-size", type=int)
     command.add_argument("--min-samples", type=int, default=2)
     command.add_argument("--seed", type=int, default=42)
     for name in ("show-run", "export", "audit", "review", "add-node"):
@@ -129,6 +130,7 @@ def main() -> int:
                     args.min_cluster_size,
                     args.min_samples,
                     args.seed,
+                    args.l2_min_cluster_size,
                 ),
             )
         elif args.command == "runs":

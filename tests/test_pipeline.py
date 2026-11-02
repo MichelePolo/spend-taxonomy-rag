@@ -15,7 +15,7 @@ from spend_rag.discovery import DiscoveryConfig, density_clusters, discover
 from spend_rag.domain import Assignment, OrderLine, TaxonomyNode
 from spend_rag.ingestion import parse_csv
 from spend_rag.repository import ConflictError, Repository, connect
-from spend_rag.service import export_csv, export_records
+from spend_rag.service import export_csv, export_records, review_catalogue
 from spend_rag.storage import import_lines
 from spend_rag.vectors import (
     DisabledEncoder,
@@ -80,6 +80,34 @@ class PipelineTests(unittest.TestCase):
         self.assertFalse(run["manifest"]["thresholds_calibrated"])
         self.assertEqual(len([node for node in run["nodes"] if node["level"] == 2]), 2)
         self.assertEqual(len([node for node in run["nodes"] if node["level"] == 3]), 4)
+
+    def test_l2_can_use_larger_groups_than_l3(self):
+        sizes = []
+
+        def record_size(vectors, config):
+            sizes.append(config.min_cluster_size)
+            return split_in_half(vectors, config)
+
+        run = discover(
+            self.repo,
+            self.cache,
+            "company-v1",
+            DiscoveryConfig(min_cluster_size=2, l2_min_cluster_size=6),
+            record_size,
+        )
+        self.assertEqual(sizes, [6, 2, 2])
+        self.assertEqual(run["manifest"]["summary"]["complete_paths"], 16)
+        catalogue = review_catalogue(self.repo, run["id"])
+        self.assertEqual(sum(node["purchase_rows"] for node in catalogue if node["level"] == 3), 16)
+        originals = {(line.description, line.source_ref) for line in self.repo.lines()}
+        for node in catalogue:
+            self.assertLessEqual(len(node["examples"]), 5)
+            self.assertTrue(
+                all(
+                    (example["description"], example["source_ref"]) in originals
+                    for example in node["examples"]
+                )
+            )
 
     def test_small_groups_and_outliers_remain_reviewable(self):
         small = discover(self.repo, self.cache, "company-v1", DiscoveryConfig(min_cluster_size=20))

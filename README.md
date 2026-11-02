@@ -85,8 +85,13 @@ uv sync --frozen --extra api --extra analytics
 I percorsi di default dello script sono relativi al progetto, anche se avviato
 da un'altra directory. `artifacts/corpus_run/status.json` indica l'avanzamento;
 al termine una directory per run contiene tassonomia, manifest ed export JSON/CSV.
+`review_catalogue.csv` raccoglie un gruppo per riga, conteggi ed esempi originali
+con fonte. `review_summary.json` distingue percorsi completi, outlier e rami piccoli.
 Gli embedding completati sono riutilizzati al riavvio. Il clustering propone
 etichette estrattive da revisionare; non certifica equivalenza commerciale tra ordini.
+Il lanciatore usa minimi distinti: 150 righe per L2 e 15 per L3, modificabili con
+`--l2-min-cluster-size` e `--min-cluster-size`. Sono parametri iniziali per un corpus
+ampio, non soglie di qualità validate; per corpus piccoli vanno ridotti esplicitamente.
 
 ## Porte e avvio API
 

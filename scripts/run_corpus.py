@@ -1,10 +1,12 @@
 """Esegue esplicitamente import, embedding, scoperta ed export del corpus locale."""
 
 import argparse
+import csv
 import fcntl
 import json
 import os
 import sys
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,7 +16,7 @@ for variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMBA_NUM_THREADS")
 
 from spend_rag.discovery import DiscoveryConfig, discover  # noqa: E402
 from spend_rag.repository import Repository, timestamp  # noqa: E402
-from spend_rag.service import build_cache, export_csv, export_records  # noqa: E402
+from spend_rag.service import build_cache, export_csv, export_records, review_catalogue  # noqa: E402
 from spend_rag.settings import Settings  # noqa: E402
 from spend_rag.source_bundle import import_bundle  # noqa: E402
 
@@ -26,6 +28,7 @@ def main() -> int:
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "artifacts" / "corpus_run")
     parser.add_argument("--min-cluster-size", type=int, default=15)
+    parser.add_argument("--l2-min-cluster-size", type=int, default=150)
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
     args.data_dir.mkdir(parents=True, exist_ok=True)
@@ -61,7 +64,10 @@ def main() -> int:
                 repo,
                 cache,
                 imported["baseline_version"],
-                DiscoveryConfig(min_cluster_size=args.min_cluster_size),
+                DiscoveryConfig(
+                    min_cluster_size=args.min_cluster_size,
+                    l2_min_cluster_size=args.l2_min_cluster_size,
+                ),
             )
             output = args.output_dir / run["id"]
             output.mkdir()
@@ -86,6 +92,32 @@ def main() -> int:
                 + "\n"
             )
             (output / "orders.csv").write_text(export_csv(repo, run["id"]), newline="")
+            catalogue = review_catalogue(repo, run["id"])
+            (output / "review_catalogue.json").write_text(
+                json.dumps(catalogue, ensure_ascii=False, indent=2) + "\n"
+            )
+            if catalogue:
+                with (output / "review_catalogue.csv").open("w", newline="") as stream:
+                    writer = csv.DictWriter(stream, fieldnames=list(catalogue[0]))
+                    writer.writeheader()
+                    for row in catalogue:
+                        writer.writerow(
+                            {**row, "examples": json.dumps(row["examples"], ensure_ascii=False)}
+                        )
+            (output / "review_summary.json").write_text(
+                json.dumps(
+                    {
+                        "run_id": run["id"],
+                        "levels": dict(Counter(node["level"] for node in run["nodes"])),
+                        "reasons": dict(Counter(item["reason"] for item in run["assignments"])),
+                        "summary": run["manifest"]["summary"],
+                        "auto_approved": 0,
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                )
+                + "\n"
+            )
             status(
                 "complete",
                 run_id=run["id"],

@@ -6,7 +6,7 @@ import re
 import uuid
 from collections import Counter, defaultdict
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as package_version
 
@@ -28,12 +28,15 @@ class DiscoveryConfig:
     min_cluster_size: int = 5
     min_samples: int = 2
     seed: int = 42
+    l2_min_cluster_size: int | None = None
 
     def __post_init__(self):
         if not -1 <= self.min_l1_score <= 1 or not 0 <= self.min_l1_margin <= 2:
             raise ValueError("Soglie L1 non valide")
         if self.min_cluster_size < 2 or self.min_samples < 1:
             raise ValueError("Parametri clustering non validi")
+        if self.l2_min_cluster_size is not None and self.l2_min_cluster_size < 2:
+            raise ValueError("Dimensione minima L2 non valida")
 
 
 def density_clusters(vectors: list[list[float]], config: DiscoveryConfig) -> list[int]:
@@ -171,12 +174,17 @@ def discover(
     corpus = [line.embedding_text for line in lines]
 
     def split(indices: list[int], parent: str, level: int) -> dict[str, list[int]]:
-        if len(indices) < 2 * config.min_cluster_size:
+        level_config = (
+            replace(config, min_cluster_size=config.l2_min_cluster_size)
+            if (level == 2 and config.l2_min_cluster_size is not None)
+            else config
+        )
+        if len(indices) < 2 * level_config.min_cluster_size:
             for index in indices:
                 proposals[index]["reason"] = f"l{level}_insufficient_samples"
             return {}
         vectors = [cache.get(corpus[index], "clustering") for index in indices]
-        labels = clusterer(vectors, config)
+        labels = clusterer(vectors, level_config)
         if len(labels) != len(indices) or any(
             type(label) is not int or label < -1 for label in labels
         ):
@@ -189,7 +197,7 @@ def discover(
                 buckets[label].append(index)
         result = {}
         for members in buckets.values():
-            if len(members) < config.min_cluster_size:
+            if len(members) < level_config.min_cluster_size:
                 raise ValueError("Cluster più piccolo del minimo configurato")
             identity = serialize([parent, [(lines[i].order_id, lines[i].line_id) for i in members]])
             node_id = f"L{level}-" + hashlib.sha256(identity.encode()).hexdigest()[:16]
@@ -213,7 +221,7 @@ def discover(
         except PackageNotFoundError:
             versions[package] = None
     manifest = {
-        "algorithm": "hierarchical-umap-hdbscan-extractive-labels-v1",
+        "algorithm": "hierarchical-umap-hdbscan-extractive-labels-v2",
         "embedding": asdict(cache.spec),
         "embedding_prompts": PREFIXES,
         "analytics_versions": versions,

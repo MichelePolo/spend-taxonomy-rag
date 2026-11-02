@@ -37,6 +37,7 @@ class DiscoverRequest(RequestModel):
     min_l1_score: float = Field(default=0.7, ge=-1, le=1)
     min_l1_margin: float = Field(default=0.03, ge=0, le=2)
     min_cluster_size: int = Field(default=5, ge=2)
+    l2_min_cluster_size: int | None = Field(default=None, ge=2)
     min_samples: int = Field(default=2, ge=1)
     seed: int = Field(default=42, ge=0)
 
