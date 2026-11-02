@@ -125,6 +125,15 @@ class EmbeddingContractTests(unittest.TestCase):
     def response(self, vector):
         return io.BytesIO(json.dumps({"data": [{"index": 0, "embedding": vector}]}).encode())
 
+    def opener(self, vector):
+        return Mock(
+            side_effect=lambda request, **kwargs: (
+                io.BytesIO(b'{"tokens":[1,2,3]}')
+                if request.full_url.endswith("/tokenize")
+                else self.response(vector)
+            )
+        )
+
     def test_no_network_on_construction_or_empty_batch(self):
         opener = Mock(side_effect=AssertionError("network forbidden"))
         client = LlamaEmbeddings(opener=opener)
@@ -132,7 +141,7 @@ class EmbeddingContractTests(unittest.TestCase):
         opener.assert_not_called()
 
     def test_prompt_task_and_mrl_normalization(self):
-        opener = Mock(return_value=self.response([1.0] * 768))
+        opener = self.opener([1.0] * 768)
         vector = LlamaEmbeddings(dimensions=128, opener=opener).encode(
             ["server rack"], task="clustering"
         )[0]
@@ -144,11 +153,15 @@ class EmbeddingContractTests(unittest.TestCase):
         )
 
     def test_document_and_query_have_different_prefixes(self):
-        opener = Mock(side_effect=lambda *a, **kw: self.response([1.0] * 768))
+        opener = self.opener([1.0] * 768)
         client = LlamaEmbeddings(opener=opener)
         client.encode(["licenza"], task="document")
         client.encode(["licenza"], task="query")
-        payloads = [json.loads(call.args[0].data)["input"][0] for call in opener.call_args_list]
+        payloads = [
+            json.loads(call.args[0].data)["input"][0]
+            for call in opener.call_args_list
+            if call.args[0].full_url.endswith("/v1/embeddings")
+        ]
         self.assertEqual(
             payloads, ["title: none | text: licenza", "task: search result | query: licenza"]
         )
@@ -156,14 +169,21 @@ class EmbeddingContractTests(unittest.TestCase):
     def test_rejects_bad_vectors(self):
         for vector in [[1.0] * 767, [0.0] * 768, [math.nan] * 768, ["1"] * 768]:
             with self.subTest(kind=repr(vector[:1])), self.assertRaises(ValueError):
-                LlamaEmbeddings(opener=Mock(return_value=self.response(vector))).encode(
-                    ["test"], task="query"
-                )
+                LlamaEmbeddings(opener=self.opener(vector)).encode(["test"], task="query")
 
     def test_unavailable_server_is_not_replaced_with_fake_vectors(self):
         client = LlamaEmbeddings(opener=Mock(side_effect=ConnectionError("offline")))
         with self.assertRaises(ConnectionError):
             client.encode(["test"], task="query")
+
+    def test_long_input_is_rejected_before_inference(self):
+        opener = Mock(return_value=io.BytesIO(b'{"tokens":[1,2,3,4]}'))
+        with self.assertRaisesRegex(ValueError, "nessun troncamento"):
+            LlamaEmbeddings(opener=opener, max_tokens=3).encode(["test"], task="document")
+        self.assertEqual(opener.call_count, 1)
+        payload = json.loads(opener.call_args.args[0].data)
+        self.assertEqual(payload["content"], "title: none | text: test")
+        self.assertTrue(payload["add_special"])
 
 
 class CliTests(unittest.TestCase):

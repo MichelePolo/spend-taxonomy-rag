@@ -1,0 +1,4 @@
+# Opt-in per client CLI sull'host. Porta assegnata da Docker se non specificata.
+services:
+  embeddings:
+    ports: ["127.0.0.1:${EMBEDDING_PORT:-0}:8080"]

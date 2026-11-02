@@ -36,6 +36,7 @@ class TaxonomyNode:
     level: int
     label: str
     parent_id: str | None = None
+    description: str = ""
 
 
 def validate_taxonomy(nodes: list[TaxonomyNode]) -> None:

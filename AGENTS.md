@@ -1,7 +1,7 @@
 # Regole di lavoro
 
-- Il progetto è nella fase di preparazione workspace. Non avviare inferenza,
-  download dei pesi, build Docker o job ML finché l'utente non avvia quella fase.
+- L'utente ha avviato l'implementazione. Inferenza, download dei pesi, build Docker
+  e job ML reali rimangono separati dallo sviluppo finché ci sono vincoli di risorse.
 - GPU occupata e RAM limitata: verifiche di default con `make check`; niente
   parallelismo di test, import Torch/Transformers o esecuzione di setup upstream.
 - Non committare ordini reali, tassonomie aziendali, segreti, database o pesi.
@@ -13,3 +13,5 @@
 - `references/GemmaDesk` è upstream fissato: non modificarlo; conservare la licenza.
 - Non introdurre dipendenze pesanti nel percorso CLI/test/API di base.
 - Gli script devono funzionare da qualsiasi directory usando percorsi relativi al file.
+- Non arrestare servizi esistenti per liberare porte. API su loopback e porta
+  automatica di default; embedding esposto solo nella rete Docker, salvo overlay esplicito.

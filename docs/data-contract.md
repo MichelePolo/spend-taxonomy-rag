@@ -39,18 +39,17 @@ Conservare sempre `order_id`, `line_id`, descrizione originale e fonte. Una voce
 che include più servizi resta ambigua finché non è revisionata; non dividere
 importi o creare sottorighe artificiali senza evidenza.
 
-Stati previsti: `unassigned`, `proposed`, `approved`, `rejected`. Il contratto
-`Assignment` già verifica padre/figlio, percorso completo ed evidenza per
-l'approvazione. Persistenza dei cambi di stato, identità del revisore e audit
-sono ancora da implementare.
+Stati disponibili: `unassigned`, `proposed`, `approved`, `rejected`. Il contratto
+`Assignment` verifica padre/figlio, percorso completo ed evidenza per l'approvazione.
+Le revisioni sono persistite con revisore dichiarato, motivazione, stato precedente
+e successivo. La revisione attesa impedisce aggiornamenti persi tra revisori.
 
-## Export previsto
+## Export disponibile
 
-Colonne: ID ordine/riga, L1/L2/L3 ID ed etichette, L4 originale, fonte, importo e
-valuta, versione tassonomia, stato, evidenze, motivazione e data/revisore.
-Le proposte di miglioramento L1 devono essere in un export separato con mapping
-tra vecchio e nuovo catalogo. Una vista aggregata può contare righe e spesa;
-non deve perdere la possibilità di risalire all'ordine originario.
+JSON e CSV includono ID ordine/riga, L1/L2/L3 ID ed etichette, L4 originale, fonte,
+importo e valuta, versione tassonomia, stato, evidenze, revisione e dati del revisore.
+Nel manifest del run è disponibile una lista separata di righe ambigue per revisione
+di L1. Proposte automatiche di merge/split L1 e mapping tra cataloghi restano future.
 
 I dati reali vanno in `data/` e non nelle fixture. La riproducibilità su GitHub
 si basa esclusivamente su esempi sintetici.

@@ -7,12 +7,17 @@ COPY src/ src/
 FROM base AS test
 COPY tests/ tests/
 COPY fixtures/ fixtures/
+COPY scripts/ scripts/
+COPY config/ config/
 CMD ["python", "-m", "unittest", "discover", "-s", "tests", "-v"]
 
 FROM base AS api
 COPY --from=uv /uv /usr/local/bin/uv
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --extra api --no-editable
+ARG INSTALL_ANALYTICS=false
+RUN if [ "$INSTALL_ANALYTICS" = "true" ]; then \
+      uv sync --frozen --no-dev --extra api --extra analytics --no-editable; \
+    else uv sync --frozen --no-dev --extra api --no-editable; fi
 RUN groupadd --gid 10001 app && useradd --uid 10001 --gid app --no-create-home app \
     && mkdir -p /app/data && chown app:app /app/data
 ENV PATH="/app/.venv/bin:$PATH"

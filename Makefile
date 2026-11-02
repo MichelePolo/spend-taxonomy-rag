@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-PYTHON ?= python3
+PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 export PYTHONPATH := src
 export PYTHONDONTWRITEBYTECODE := 1
 export OMP_NUM_THREADS := 1
@@ -15,6 +15,7 @@ test:
 	$(PYTHON) -m unittest discover -s tests -v
 check: test
 	docker compose --profile dev --profile test --profile inference config --quiet
+	docker compose -f compose.yaml -f compose.host-embeddings.yaml --profile inference config --quiet
 demo:
 	$(PYTHON) -m spend_rag.cli validate-csv fixtures/orders.synthetic.csv
 doctor:

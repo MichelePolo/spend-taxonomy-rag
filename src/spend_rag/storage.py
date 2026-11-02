@@ -1,36 +1,17 @@
 """Archivio locale minimo; import atomici e idempotenti, nessuna inferenza."""
 
-import sqlite3
-from contextlib import closing
 from pathlib import Path
 
 from spend_rag.domain import OrderLine
-
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS order_lines (
-    order_id TEXT NOT NULL,
-    line_id TEXT NOT NULL,
-    description TEXT NOT NULL,
-    source_ref TEXT NOT NULL,
-    supplier TEXT NOT NULL,
-    amount TEXT,
-    currency TEXT NOT NULL,
-    PRIMARY KEY (order_id, line_id)
-);
-PRAGMA user_version = 1;
-"""
+from spend_rag.repository import ConflictError, connect
 
 
 def import_lines(path: Path, lines: list[OrderLine]) -> int:
     """Una revisione con stesso ID e contenuto diverso va gestita esplicitamente in futuro."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(path)) as db:
-        version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version not in (0, 1):
-            raise ValueError("Versione database non supportata")
-        db.executescript(SCHEMA)
+    with connect(path) as db:
         added = 0
         with db:
+            db.execute("BEGIN IMMEDIATE")
             for line in lines:
                 record = (
                     line.order_id,
@@ -45,8 +26,8 @@ def import_lines(path: Path, lines: list[OrderLine]) -> int:
                     "SELECT * FROM order_lines WHERE order_id=? AND line_id=?", record[:2]
                 ).fetchone()
                 if old is not None:
-                    if old != record:
-                        raise ValueError(
+                    if tuple(old) != record:
+                        raise ConflictError(
                             "Riga già presente con contenuto differente: import annullato"
                         )
                     continue

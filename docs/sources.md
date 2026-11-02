@@ -40,3 +40,14 @@ metadati del video. Lo script di recupero è versionato per riprodurre il downlo
 Il link al repository è stato verificato nella descrizione del video; non è
 stato necessario dipendere dai commenti. Fonti e revisioni permettono di riprendere
 lo sviluppo senza assumere che il ramo upstream resti invariato.
+
+## Riferimenti per l'implementazione
+
+- [Uso HDBSCAN](https://hdbscan.readthedocs.io/en/latest/basic_hdbscan.html): API di
+  clustering e gestione delle etichette outlier `-1`.
+- [UMAP per clustering](https://umap-learn.readthedocs.io/en/latest/clustering.html):
+  riduzione prima del clustering e necessità di validare i gruppi ottenuti.
+- [Porte Compose](https://docs.docker.com/reference/compose-file/services/#ports):
+  distinzione tra porta pubblicata sull'host e porta nel container.
+- [Tokenizer llama-server](https://github.com/ggml-org/llama.cpp/blob/b11658/tools/server/README.md):
+  `/tokenize` e `add_special` per controllare il budget prima dell'embedding.
