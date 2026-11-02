@@ -20,7 +20,7 @@ def import_lines(path: Path, lines: list[OrderLine]) -> int:
                     line.source_ref,
                     line.supplier,
                     str(line.amount) if line.amount is not None else None,
-                    line.currency,
+                    line.currency or "",
                 )
                 old = db.execute(
                     "SELECT * FROM order_lines WHERE order_id=? AND line_id=?", record[:2]

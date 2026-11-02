@@ -1,8 +1,44 @@
 # Dati di ingresso e tassonomia
 
-Il formato effettivo degli ordini e la proposta aziendale L1 non sono ancora
-disponibili. La base usa un CSV canonico; estrattori PDF/DOCX/XLSX e OCR delle
-scansioni saranno implementati dopo aver esaminato esempi anonimizzati.
+Sono supportati CSV canonico e pacchetto sorgenti composto da un workbook ordini,
+due listini e un testo con baseline L1 e proposte pregresse. L'estrazione PDF/DOCX,
+OCR e altri layout Excel richiedono adattatori ulteriori.
+
+## Pacchetto XLSX e testo
+
+`import-sources` identifica i file dalle intestazioni, senza dipendere dai nomi.
+Richiede esattamente un file per ruolo e un foglio per workbook; non ignora fogli
+o workbook sconosciuti. Legge OOXML in streaming, comprese shared strings, senza
+eseguire formule, macro o collegamenti. Conserva una copia byte per byte dei file
+nel database e celle originali con numero riga, foglio, tipo, formula e valore
+memorizzato. Nessun contenuto aziendale è incluso nelle fixture di test.
+
+Il foglio ordini produce una voce per riga sorgente. I due listini sono riferimenti,
+non ulteriori acquisti. `order_id` conserva ODA; `line_id` deriva dall'hash della
+tripla file/foglio/riga e non pretende di essere la posizione nativa di un ERP.
+Questo evita fusioni quando lo stesso ODA ricorre su più righe o fornitori.
+Duplicati esatti e possibili alias fornitore sono segnalati, mai eliminati o fusi.
+
+L4 usa `Original Extended Description` (I), con fallback esplicito a
+`Original Short Description` (H). Mantiene spazi e newline. La vecchia colonna D
+è una proposta distinta; la colonna G composita e il profilo fornitore M non
+entrano nel testo embedding. Eventuali formule in I/H selezionata o nei campi
+identificativi bloccano l'import, senza utilizzare il risultato memorizzato.
+
+Le intestazioni numerate del testo definiscono la baseline L1: etichette immutate,
+ID locali derivati dall'etichetta e versione derivata dall'hash del testo. Non sono
+codici ERP ufficiali. La colonna A viene mappata esattamente alla baseline;
+la categoria originale L resta separata, anche quando contiene refusi.
+L2/L3 già presenti nei file sono proposte non validate, conservate come riferimento.
+
+Le tre colonne importo N/O/P restano distinte nelle celle originali. Il pacchetto
+non dichiara valuta, quantità, prezzo unitario o unità contabile della riga:
+`amount` e `currency` sono quindi `null`, senza somme o valuta implicita. SQLite
+usa una stringa vuota interna per valuta sconosciuta nei database migrati.
+
+L'import è una transazione completa: errori su qualsiasi riga annullano l'intero
+pacchetto. Il medesimo contenuto è idempotente; file modificati richiedono un nuovo
+database di revisione per evitare di contare due volte un archivio aggiornato.
 
 ## Una riga CSV per voce ordine
 

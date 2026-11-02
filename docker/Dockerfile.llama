@@ -1,4 +1,4 @@
-# Build manuale futuro. Nessun peso viene incluso nell'immagine.
+# Build esplicita. Nessun peso viene incluso nell'immagine.
 FROM debian:bookworm-slim AS build
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential cmake git ca-certificates libssl-dev \

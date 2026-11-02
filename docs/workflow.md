@@ -14,6 +14,12 @@ Da CLI usare `import-csv` e `import-taxonomy`, quindi `index-status`. Da API:
 | POST `/taxonomies` | `{"version":"company-v1","nodes":[...]}` |
 | GET `/taxonomies` | Versioni baseline disponibili |
 | GET `/taxonomies/{version}` | Categorie e definizioni L1 della versione |
+| GET `/sources/reports` | Report di import, anomalie e politica dei campi |
+| GET `/sources/provenance?order_id=...&line_id=...` | Celle originali e origine L4 |
+
+Per il pacchetto Excel/testo usare `import-sources official_sources`: importa
+tutte le righe e la baseline in un'unica transazione, senza inferenza. `source-report`
+e `provenance ORDINE ID_RIGA` rendono gli stessi dettagli disponibili da CLI.
 
 I nodi L1 accettano `id`, `level:1`, `label`, `description` e `parent_id:null`.
 Le definizioni in `description` aiutano a distinguere categorie simili. Il medesimo
@@ -43,10 +49,16 @@ validata di accuratezza.
 ## Scoperta e revisione
 
 `POST /runs` accetta, per esempio, il JSON in `config/discovery.example.json`.
-La scoperta classifica L1 confrontando testo e definizioni con prompt classification;
+La scoperta conserva il L1 mappato dalle sorgenti per la baseline selezionata.
+Per righe prive di tale mapping classifica L1 confrontando testo e definizioni;
 poi usa vettori clustering separati per L2 e L3. Gruppi inferiori a due volte
 `min_cluster_size` restano parziali. Gli outlier non sono assegnati forzatamente.
 Le etichette sono termini distintivi del gruppo, da riscrivere/revisionare.
+`index --task clustering` prepara la cache del clustering separatamente dal
+retrieval. `scripts/run_corpus.py` esegue import completo, entrambi i task embedding,
+scoperta ed export, salvando l'avanzamento in `artifacts/corpus_run/status.json`.
+Il lock del lanciatore impedisce due pipeline simultanee sulla stessa directory
+dati; non avviare nel frattempo job manuali CLI/API sul medesimo database.
 
 | Metodo / endpoint | Funzione |
 | --- | --- |

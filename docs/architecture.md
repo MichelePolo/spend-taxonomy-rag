@@ -6,7 +6,7 @@ L'applicazione separa gestione dati, embedding esterni e clustering opzionale.
 
 ```mermaid
 flowchart TD
-  A[CSV canonico] --> B[Validazione e import atomico]
+  A[CSV oppure pacchetto XLSX e testo] --> B[Validazione e import atomico]
   B --> C[SQLite: righe originali]
   C --> D[Cache persistente float32 per task e modello]
   D <--> E[llama-server EmbeddingGemma 2]
@@ -41,15 +41,19 @@ L'indice deriva dalla copertura delle righe correnti; una ricerca con copertura
 incompleta viene rifiutata. Un run conserva l'insieme delle proprie righe anche
 quando si importano altri ordini successivamente.
 
-Il database v1 del primo scaffold viene migrato in modo additivo a v2, senza
+Il database v1/v2 viene migrato in modo additivo a v3, senza
 modificare descrizioni o importi. Identità duplicata e contenuto differente
 producono un conflitto atomico; le revisioni documentali sono un lavoro successivo.
+La versione v3 conserva file sorgenti, celle e mapping del L1 separatamente dai
+testi destinati agli embedding. Le formule sono conservate senza valutarle.
 
 ## Tassonomia e audit
 
 L1 viene importato con ID, etichetta e descrizione. La medesima versione è
 immutabile; versioni nuove possono essere aggiunte senza cambiare le precedenti.
 Il confronto usa prompt classification sia per ordini sia per definizioni L1.
+Quando il pacchetto contiene già un mapping alla baseline selezionata, viene
+conservato con origine esplicita, senza inventare uno score di similarità.
 Le soglie iniziali di coseno/margine sono configurabili e non calibrate.
 
 Dentro ciascun L1 proposto, UMAP/HDBSCAN scoprono L2 e poi L3. Vengono conservati
@@ -68,12 +72,13 @@ Il manifest segnala separatamente righe L1 ambigue e categorie alternative. Non
 implementa ancora suggerimenti globali di merge/split L1 o un confronto tra
 cataloghi. L4 resta il testo della riga, mai una riscrittura generativa.
 
-## Limiti e prove reali ancora da svolgere
+## Runtime e limiti
 
-L'API e il client embedding sono verificati con test controllati. Le librerie
-UMAP/HDBSCAN e il modello reale non sono stati avviati per rispettare i vincoli
-hardware; non sono misurate qualità, latenza o RAM della pipeline reale.
-La build Docker e la portabilità su altre architetture richiedono smoke test.
+L'API e il client embedding sono verificati con test controllati. Sono stati
+eseguiti import del corpus completo, build Docker e inferenza reale su CPU x86_64.
+I risultati operativi restano sotto `artifacts/`, fuori da Git. La qualità della
+tassonomia richiede revisione aziendale; la portabilità su altre architetture
+richiede prove separate.
 
 Il modello supporta un contesto più ampio, ma il servizio è configurato con
 batch/ubatch 2048. Il client conta i token con `/tokenize`, prefisso e token speciali

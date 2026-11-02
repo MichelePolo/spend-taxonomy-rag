@@ -202,6 +202,34 @@ class CacheTests(unittest.TestCase):
         with self.assertRaises(InferenceDisabledError):
             reopened.get("Licenza cambiata", "document")
 
+    def test_clustering_index_has_progress_and_does_not_fill_document_index(self):
+        progress = []
+        self.cache.index("clustering", progress.append)
+        self.assertEqual({task for _, task in self.encoder.calls}, {"clustering"})
+        self.assertEqual(self.cache.coverage()["indexed"], 0)
+        self.assertEqual(
+            progress[-1],
+            {
+                "task": "clustering",
+                "processed": 3,
+                "total": 3,
+                "cached": 0,
+            },
+        )
+        self.assertEqual(self.cache.index("clustering")["computed"], 0)
+
+    def test_streaming_search_keeps_best_candidates_and_stable_ties(self):
+        import_lines(
+            self.repo.path,
+            [
+                OrderLine(f"HARD-{i:03}", "1", f"Server rack {i}", f"demo://server/{i}")
+                for i in range(15)
+            ],
+        )
+        self.cache.index()
+        hits = self.cache.search("server", top_k=3)
+        self.assertEqual([hit["order_id"] for hit in hits], ["HARD-000", "HARD-001", "HARD-002"])
+
     def test_incomplete_index_is_not_silently_searched(self):
         with self.assertRaises(IndexNotReadyError):
             self.cache.search("licenza")

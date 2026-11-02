@@ -22,6 +22,7 @@ from spend_rag.ingestion import parse_csv
 from spend_rag.repository import ConflictError, NotFoundError, Repository
 from spend_rag.service import build_cache, export_csv, export_records, line_dict
 from spend_rag.settings import Settings
+from spend_rag.source_bundle import source_reports
 from spend_rag.storage import import_lines
 from spend_rag.vectors import VectorCache, evidence_answer
 
@@ -75,6 +76,7 @@ def create_app(settings: Settings | None = None, cache: VectorCache | None = Non
     def capabilities() -> dict:
         return {
             "csv_import": "available",
+            "xlsx_source_bundle": "via_cli_import_sources",
             "taxonomy_generation": "requires_embeddings_and_analytics",
             "semantic_search": "requires_index",
             "rag": "extractive",
@@ -103,6 +105,14 @@ def create_app(settings: Settings | None = None, cache: VectorCache | None = Non
             "total": len(lines),
             "items": [line_dict(line) for line in lines[offset : offset + limit]],
         }
+
+    @app.get("/sources/reports")
+    def reports() -> list[dict]:
+        return source_reports(repository.path)
+
+    @app.get("/sources/provenance")
+    def provenance(order_id: str, line_id: str) -> dict:
+        return repository.provenance(order_id, line_id)
 
     @app.post("/taxonomies")
     def taxonomy(request: TaxonomyRequest) -> dict:

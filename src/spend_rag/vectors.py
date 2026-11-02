@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 import struct
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from typing import Protocol
 
@@ -102,14 +103,16 @@ class VectorCache:
                 )
             return vector
 
-    def index(self) -> dict:
+    def index(self, task: Task = "document", progress: Callable | None = None) -> dict:
         lines = self.repository.lines()
         cached = 0
-        for line in lines:
-            if self.get(line.embedding_text, "document", compute=False) is not None:
+        for number, line in enumerate(lines, 1):
+            if self.get(line.embedding_text, task, compute=False) is not None:
                 cached += 1
             else:
-                self.get(line.embedding_text, "document")
+                self.get(line.embedding_text, task)
+            if progress is not None and (number % 100 == 0 or number == len(lines)):
+                progress({"task": task, "processed": number, "total": len(lines), "cached": cached})
         return {"lines": len(lines), "cached": cached, "computed": len(lines) - cached}
 
     def coverage(self) -> dict:
@@ -128,14 +131,16 @@ class VectorCache:
         if not query.strip() or not 1 <= top_k <= 100 or not -1 <= min_score <= 1:
             raise ValueError("Query o parametri di ricerca non validi")
         lines = self.repository.lines()
-        documents = [self.get(line.embedding_text, "document", compute=False) for line in lines]
-        if any(vector is None for vector in documents):
-            raise IndexNotReadyError("Indice incompleto: eseguire index prima della ricerca")
         if not lines:
             return []
-        vector = self.get(query, "query")
+        vector = None
         hits = []
-        for line, document in zip(lines, documents, strict=True):
+        for line in lines:
+            document = self.get(line.embedding_text, "document", compute=False)
+            if document is None:
+                raise IndexNotReadyError("Indice incompleto: eseguire index prima della ricerca")
+            if vector is None:
+                vector = self.get(query, "query")
             score = cosine(vector, document)
             if score >= min_score:
                 hits.append(
@@ -148,6 +153,11 @@ class VectorCache:
                         "score_kind": "cosine_not_probability",
                     }
                 )
+            # Mantiene solo i candidati migliori; la memoria non cresce con i vettori del corpus.
+            if len(hits) > 2 * top_k:
+                hits = sorted(
+                    hits, key=lambda hit: (-hit["score"], hit["order_id"], hit["line_id"])
+                )[:top_k]
         return sorted(hits, key=lambda hit: (-hit["score"], hit["order_id"], hit["line_id"]))[
             :top_k
         ]

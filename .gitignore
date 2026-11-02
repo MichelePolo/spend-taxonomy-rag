@@ -1,4 +1,5 @@
 .venv/
+official_sources/
 __pycache__/
 *.py[cod]
 .pytest_cache/

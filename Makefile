@@ -16,6 +16,7 @@ test:
 check: test
 	docker compose --profile dev --profile test --profile inference config --quiet
 	docker compose -f compose.yaml -f compose.host-embeddings.yaml --profile inference config --quiet
+	docker compose -f compose.yaml -f compose.local-data.yaml --profile dev config --quiet
 demo:
 	$(PYTHON) -m spend_rag.cli validate-csv fixtures/orders.synthetic.csv
 doctor:

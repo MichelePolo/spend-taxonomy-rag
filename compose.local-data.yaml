@@ -1,0 +1,6 @@
+# Sviluppo locale: condivide il database importato dalla CLI con l'API Docker.
+# Impostare LOCAL_UID/LOCAL_GID all'utente proprietario di data/.
+services:
+  api:
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    volumes: ["./data:/app/data"]

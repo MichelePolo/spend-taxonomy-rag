@@ -5,6 +5,8 @@
 - Workspace Python, Docker/Compose, CI e fonti del video fissate.
 - Gestione porte automatica, loopback e inferenza disabilitata di default.
 - Import CSV con anteprima, idempotenza, conflitti atomici e conservazione L4.
+- Import completo XLSX/testo con provenienza per cella, baseline e report anomalie.
+- Lanciatore corpus con avanzamento, cache riutilizzabile ed export per run.
 - Migrazione SQLite e baseline L1 versionate/immutabili.
 - Cache vettoriale float32 con fingerprint, checkpoint e ricerca coseno con fonti.
 - Scoperta gerarchica L2/L3 via UMAP/HDBSCAN e nomi estratti dal corpus.
@@ -12,20 +14,19 @@
 - Revisione con controllo di concorrenza, aggiunte manuali L2/L3 e audit.
 - Export JSON/CSV, API e CLI, risposte estrattive con citazioni.
 
-Le funzioni che dipendono da modello e clustering sono implementate ma **non
-ancora validate sul runtime reale**. I test usano servizi controllati e fixture
-sintetiche, non dimostrano accuratezza semantica. La CI non installa analytics.
+Build Docker e inferenza con pesi reali verificati sono state eseguite. I test
+automatici usano servizi controllati e fixture sintetiche, non dimostrano
+accuratezza semantica. La CI non installa analytics né accede ai dati aziendali.
 
 ## Prossimi passi con dati e risorse disponibili
 
-1. Ricevere esempi anonimizzati e baseline L1 reale con definizioni. Confermare il
+1. Completare le definizioni della baseline L1 ricevuta. Confermare il
    namespace di ID ordine (società/anno se necessario), formati e unità riga.
-2. Eseguire build Docker e smoke test llama.cpp CPU con pesi verificati. Controllare
-   tokenizer, prompt, dimensione/norma dei vettori, confronto con GemmaDesk, tempi,
-   RSS e gestione dei testi lunghi. Non usare subito tutti i mille ordini.
-3. Eseguire UMAP/HDBSCAN su campione, confrontando stabilità, gruppi e outlier.
+2. Misurare la pipeline sul corpus completo e mantenere report locali di tempi,
+   memoria, copertura e ripartenza. Confrontare il comportamento con GemmaDesk.
+3. Revisionare UMAP/HDBSCAN sul corpus, confrontando stabilità, gruppi e outlier.
    Tarare soglie L1, margini e dimensioni minime dei gruppi su annotazioni reali.
-4. Implementare estrazione XLSX/PDF/DOCX e OCR dove necessario, con hash documenti,
+4. Estendere l'estrazione ad altri layout XLSX, PDF/DOCX e OCR, con hash documenti,
    revisioni, evidenze pagina/riga e revisione degli errori di estrazione.
 5. Aggiungere UI di caricamento/revisione, job persistenti e riprendibili, accesso
    aziendale autenticato e strumenti merge/split/rinomina dei gruppi.

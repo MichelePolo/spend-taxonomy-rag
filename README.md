@@ -6,6 +6,8 @@ Backend locale per classificare righe di ordini di acquisto in una tassonomia
 ## Stato dell'implementazione
 
 - Import CSV canonico, anteprima e deduplicazione per ID ordine/riga.
+- Import completo del pacchetto XLSX/testo, copie originali nel database,
+  provenienza per cella e report delle anomalie. I listini restano riferimenti.
 - SQLite con migrazione dal primo scaffold, cataloghi L1 versionati e immutabili.
 - Cache embedding float32 persistente, separata per modello/revisione/task/dimensione.
 - Indicizzazione riprendibile e ricerca coseno esatta con riferimenti alle righe.
@@ -16,11 +18,11 @@ Backend locale per classificare righe di ordini di acquisto in una tassonomia
 - Risposte **estrattive** con citazioni e astensione sotto soglia. Non è ancora
   configurato un LLM generativo per sintetizzare le risposte.
 
-I test verificano il flusso con dati sintetici e servizi controllati. **Il modello
-reale, il clustering sulle librerie analytics e le immagini Docker non sono stati
-eseguiti su questa macchina**: GPU occupata e RAM limitata. Non sono dichiarate
-metriche di accuratezza sui dati aziendali. UI di prodotto ed estrazione automatica
-PDF/DOCX/XLSX restano nel piano di sviluppo.
+I test verificano il flusso con dati sintetici e servizi controllati. Il vincolo
+iniziale sulle risorse è stato rimosso: import completo, build Docker e inferenza
+CPU con il modello reale sono stati eseguiti. Non sono dichiarate metriche di
+accuratezza sui dati aziendali. UI di prodotto, estrazione PDF/DOCX e supporto a
+layout Excel diversi dal pacchetto riconosciuto restano nel piano di sviluppo.
 
 | Livello | Regola |
 | --- | --- |
@@ -53,6 +55,39 @@ uv run --frozen --extra api spend-rag taxonomies
 Il file L1 di esempio è sintetico. La baseline aziendale reale va sotto `data/`.
 Tutti i comandi accettano `--db /percorso/ordini.sqlite3` dopo il sottocomando.
 
+## Pacchetto sorgenti e corpus completo
+
+```bash
+uv run --frozen --extra api spend-rag import-sources official_sources
+uv run --frozen --extra api spend-rag source-report
+uv run --frozen --extra api spend-rag provenance ORDINE ID_RIGA
+```
+
+L'import riconosce i tre workbook dalle intestazioni e legge il testo con le
+intestazioni L1 numerate. È atomico e idempotente. Conserva i file originali,
+le celle (comprese formule e valori memorizzati) e tutte le occorrenze di acquisto.
+La provenienza usa hash del file, foglio e numero riga, senza inventare posizioni
+ordine native. Un pacchetto modificato richiede un nuovo database di revisione.
+
+L4 proviene dalla descrizione estesa originale, oppure dalla breve se manca
+l'estesa. Il vecchio L4 e le proposte L2/L3 restano consultabili nella provenienza.
+Gli importi originali sono separati: importo canonico e valuta restano sconosciuti
+finché non ne sono confermati i significati. L1 viene versionato dal testo;
+non vengono creati codici aziendali fittizi. Dettagli nel [contratto dati](docs/data-contract.md).
+
+Con endpoint locale pronto, questo comando esegue l'intero corpus, senza campionare:
+
+```bash
+uv sync --frozen --extra api --extra analytics
+.venv/bin/python scripts/run_corpus.py --embedding-url http://127.0.0.1:PORTA_EMBEDDING
+```
+
+I percorsi di default dello script sono relativi al progetto, anche se avviato
+da un'altra directory. `artifacts/corpus_run/status.json` indica l'avanzamento;
+al termine una directory per run contiene tassonomia, manifest ed export JSON/CSV.
+Gli embedding completati sono riutilizzati al riavvio. Il clustering propone
+etichette estrattive da revisionare; non certifica equivalenza commerciale tra ordini.
+
 ## Porte e avvio API
 
 Non arrestare altri servizi per liberare porte. Il servizio usa **loopback e una
@@ -63,7 +98,7 @@ senza intervallo tra controllo e utilizzo:
 # Verifica soltanto: nessun server avviato
 python3.12 scripts/serve.py --check
 
-# Avvio futuro dell'API leggera; stampa URL e porta effettivi
+# Avvio dell'API leggera; stampa URL e porta effettivi
 uv run --frozen --extra api python scripts/serve.py
 
 # Porta fissa opzionale: se occupata, fallisce senza toccare altri processi
@@ -76,14 +111,13 @@ letto da Compose; per CLI e script locali usare variabili d'ambiente esportate.
 L'API interattiva è disponibile a `/docs`, sull'URL stampato. Il dettaglio degli
 endpoint e delle revisioni è in [workflow](docs/workflow.md).
 
-## Docker, da avviare quando ci saranno risorse
+## Docker
 
 Nessun profilo parte implicitamente. Gli embedding sono accessibili soltanto
 sulla rete Docker; `8080` nel container non occupa la porta `8080` dell'host.
 
 ```bash
 # API senza inferenza, con porta host automatica
-# Non eseguito durante l'implementazione
  docker compose --profile dev up --build -d api
  docker compose port api 8000
 
@@ -93,15 +127,17 @@ sulla rete Docker; `8080` nel container non occupa la porta `8080` dell'host.
 # Piano download: non scarica
 python3.12 scripts/fetch_models.py
 
-# Solo quando pronti per inferenza reale
+# Download esplicito e avvio con inferenza reale
 python3.12 scripts/fetch_models.py --download
 ENABLE_INFERENCE=true INSTALL_ANALYTICS=true API_MEMORY_LIMIT=2g \
   docker compose --profile dev --profile inference up --build -d
 ```
 
-Il budget di 2 GiB per API analytics e per embedding è iniziale, non misurato.
+Il budget di 2 GiB per API analytics e per embedding è un limite configurabile.
 `INSTALL_ANALYTICS=true` è un argomento di build; cambiarlo richiede ricostruzione.
-Il servizio llama.cpp resta CPU con due thread, senza accesso alla GPU. `API_PORT`
+Il servizio llama.cpp usa CPU con due thread di default, senza accesso alla GPU.
+`EMBEDDING_THREADS`, `EMBEDDING_CPUS` ed `EMBEDDING_MEMORY_LIMIT` regolano le risorse.
+`API_PORT`
 può fissare una porta host; se occupata Docker rifiuta l'avvio.
 
 Per un client CLI sull'host, esporre gli embedding solo mediante overlay esplicito:
@@ -112,6 +148,33 @@ docker compose -f compose.yaml -f compose.host-embeddings.yaml \
 docker compose -f compose.yaml -f compose.host-embeddings.yaml port embeddings 8080
 # Impostare EMBEDDING_BASE_URL=http://127.0.0.1:PORTA_STAMPATA e ENABLE_INFERENCE=true
 ```
+
+Per condividere con l'API Docker il database importato sull'host, applicare anche
+`compose.local-data.yaml`; altrimenti l'API usa un volume Docker separato:
+
+```bash
+LOCAL_UID=$(id -u) LOCAL_GID=$(id -g) API_MEMORY_LIMIT=2g ENABLE_INFERENCE=true \
+  docker compose -f compose.yaml -f compose.local-data.yaml --profile dev up -d api
+docker compose -f compose.yaml -f compose.local-data.yaml port api 8000
+```
+
+Il bind mount usa l'utente proprietario di `data/`, senza cambiare i permessi dei
+file. I dati aziendali restano esclusi sia da Git sia dalle immagini Docker.
+
+La pipeline completa può essere eseguita anche nel container, con immagine API
+costruita usando `INSTALL_ANALYTICS=true` e servizio `embeddings` pronto:
+
+```bash
+mkdir -p artifacts
+LOCAL_UID=$(id -u) LOCAL_GID=$(id -g) API_MEMORY_LIMIT=4g \
+  docker compose -f compose.yaml -f compose.local-data.yaml --profile dev run --rm \
+  -v "$PWD/official_sources:/app/official_sources:ro" \
+  -v "$PWD/artifacts:/app/artifacts" api \
+  python scripts/run_corpus.py --embedding-url http://embeddings:8080
+```
+
+Il job salva gli stessi artefatti dell'esecuzione host. Non lanciare entrambe le
+modalità contemporaneamente sullo stesso archivio.
 
 Il solo `ENABLE_INFERENCE=true` non scarica modelli e non avvia server. Serve un
 endpoint llama.cpp già pronto. I testi oltre 2000 token, prefisso incluso, sono
@@ -125,7 +188,7 @@ uv run --frozen --extra api spend-rag index
 uv run --frozen --extra api spend-rag search 'licenze sviluppo software'
 uv run --frozen --extra api spend-rag answer 'Quali ordini riguardano i server?'
 
-# Discovery richiede l'extra analytics; non installarlo finché non servono le prove ML
+# Discovery richiede l'extra analytics
 uv sync --frozen --extra api --extra analytics
 uv run --frozen --extra api --extra analytics spend-rag discover synthetic-v0
 # Il comando restituisce un run ID; seguirà revisione umana, non auto-approvazione

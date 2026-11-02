@@ -12,6 +12,7 @@ from spend_rag.ingestion import load_csv
 from spend_rag.repository import Repository
 from spend_rag.service import build_cache, export_csv, export_records
 from spend_rag.settings import Settings
+from spend_rag.source_bundle import import_bundle, source_reports
 from spend_rag.storage import import_lines
 from spend_rag.vectors import evidence_answer
 
@@ -20,10 +21,18 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Tassonomia acquisti L1-L4 e ricerca locale")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("doctor", help="Capacità, senza contattare servizi")
-    commands.add_parser("index", help="Calcola i soli embedding mancanti")
+    command = commands.add_parser("index", help="Calcola i soli embedding mancanti")
+    command.add_argument("--task", choices=("document", "clustering"), default="document")
     commands.add_parser("index-status", help="Copertura dell'indice senza inferenza")
     commands.add_parser("runs", help="Elenca le proposte persistite")
     commands.add_parser("taxonomies", help="Elenca versioni L1")
+    commands.add_parser(
+        "import-sources", help="Importa il pacchetto XLSX e testo completo"
+    ).add_argument("path", type=Path)
+    commands.add_parser("source-report", help="Qualità e provenienza dei pacchetti importati")
+    command = commands.add_parser("provenance", help="Celle originali e provenienza della riga")
+    command.add_argument("order_id")
+    command.add_argument("line_id")
     for name in ("validate-csv", "import-csv", "import-taxonomy"):
         commands.add_parser(name).add_argument("path", type=Path)
     for name in ("search", "answer"):
@@ -64,6 +73,7 @@ def main() -> int:
                 "inference_enabled": settings.enable_inference,
                 "implemented": [
                     "csv_import",
+                    "xlsx_source_bundle",
                     "l1_versions",
                     "vector_cache",
                     "semantic_search",
@@ -72,7 +82,11 @@ def main() -> int:
                     "export",
                     "extractive_answers",
                 ],
-                "pending": ["document_extraction", "generative_answers", "real_model_validation"],
+                "pending": [
+                    "pdf_docx_extraction",
+                    "generative_answers",
+                    "semantic_quality_evaluation",
+                ],
             }
         elif args.command in ("validate-csv", "import-csv"):
             lines = load_csv(args.path)
@@ -88,8 +102,16 @@ def main() -> int:
             }
         elif args.command == "taxonomies":
             result = repository.versions()
+        elif args.command == "import-sources":
+            result = import_bundle(args.path, repository.path)
+        elif args.command == "source-report":
+            result = source_reports(repository.path)
+        elif args.command == "provenance":
+            result = repository.provenance(args.order_id, args.line_id)
         elif args.command == "index":
-            result = cache.index()
+            result = cache.index(
+                args.task, lambda progress: print(json.dumps(progress), file=sys.stderr, flush=True)
+            )
         elif args.command == "index-status":
             result = cache.coverage()
         elif args.command == "search":

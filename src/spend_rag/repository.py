@@ -43,6 +43,28 @@ CREATE TABLE IF NOT EXISTS node_events (
     id INTEGER PRIMARY KEY, run_id TEXT NOT NULL REFERENCES runs(id),
     payload TEXT NOT NULL, reviewer TEXT NOT NULL, reason TEXT NOT NULL, created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS source_files (
+    sha256 TEXT PRIMARY KEY, filename TEXT NOT NULL, role TEXT NOT NULL UNIQUE,
+    content BLOB NOT NULL, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS source_rows (
+    file_sha256 TEXT NOT NULL REFERENCES source_files(sha256), sheet TEXT NOT NULL,
+    row_number INTEGER NOT NULL, cells TEXT NOT NULL,
+    PRIMARY KEY (file_sha256, sheet, row_number)
+);
+CREATE TABLE IF NOT EXISTS source_orders (
+    order_id TEXT NOT NULL, line_id TEXT NOT NULL,
+    file_sha256 TEXT NOT NULL, sheet TEXT NOT NULL, row_number INTEGER NOT NULL,
+    description_column TEXT NOT NULL, baseline_version TEXT NOT NULL REFERENCES taxonomies(version),
+    l1_id TEXT NOT NULL, row_fingerprint TEXT NOT NULL, warnings TEXT NOT NULL,
+    PRIMARY KEY (order_id, line_id),
+    FOREIGN KEY (order_id, line_id) REFERENCES order_lines(order_id, line_id),
+    FOREIGN KEY (file_sha256, sheet, row_number)
+        REFERENCES source_rows(file_sha256, sheet, row_number)
+);
+CREATE TABLE IF NOT EXISTS source_imports (
+    id TEXT PRIMARY KEY, report TEXT NOT NULL, created_at TEXT NOT NULL
+);
 """
 
 
@@ -70,11 +92,11 @@ def connect(path: Path):
     try:
         db.execute("PRAGMA foreign_keys=ON")
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version not in (0, 1, 2):
+        if version not in (0, 1, 2, 3):
             raise ValueError("Versione database non supportata")
-        if version < 2:
+        if version < 3:
             # Migration additive: conserva righe e testo L4 dei database v1.
-            db.executescript("BEGIN IMMEDIATE;" + SCHEMA + "PRAGMA user_version=2; COMMIT;")
+            db.executescript("BEGIN IMMEDIATE;" + SCHEMA + "PRAGMA user_version=3; COMMIT;")
         yield db
     finally:
         db.close()
@@ -92,10 +114,37 @@ class Repository:
                 **{
                     **dict(row),
                     "amount": (Decimal(row["amount"]) if row["amount"] is not None else None),
+                    "currency": row["currency"] or None,
                 }
             )
             for row in rows
         ]
+
+    def source_l1(self, version: str) -> dict[tuple[str, str], str]:
+        with connect(self.path) as db:
+            return {
+                (row["order_id"], row["line_id"]): row["l1_id"]
+                for row in db.execute(
+                    "SELECT order_id,line_id,l1_id FROM source_orders WHERE baseline_version=?",
+                    (version,),
+                )
+            }
+
+    def provenance(self, order_id: str, line_id: str) -> dict:
+        with connect(self.path) as db:
+            row = db.execute(
+                """SELECT m.*, r.cells, f.filename FROM source_orders m
+                JOIN source_rows r USING (file_sha256,sheet,row_number)
+                JOIN source_files f ON f.sha256=m.file_sha256
+                WHERE m.order_id=? AND m.line_id=?""",
+                (order_id, line_id),
+            ).fetchone()
+        if row is None:
+            raise NotFoundError("Provenienza non disponibile per questa riga")
+        result = dict(row)
+        for field in ("cells", "warnings"):
+            result[field] = json.loads(result[field])
+        return result
 
     def save_taxonomy(self, version: str, nodes: list[TaxonomyNode]) -> bool:
         if not version.strip() or not nodes or any(node.level != 1 for node in nodes):

@@ -94,14 +94,45 @@ def discover(
     lines = repository.lines()
     if not lines:
         raise ValueError("Importare righe ordine prima della scoperta")
-    category_vectors = [
-        cache.get(f"{node.label}. {node.description}".strip(), "classification")
-        for node in baseline
-    ]
+    known_l1 = repository.source_l1(version)
+    needs_classification = any((line.order_id, line.line_id) not in known_l1 for line in lines)
+    category_vectors = (
+        [
+            cache.get(f"{node.label}. {node.description}".strip(), "classification")
+            for node in baseline
+        ]
+        if needs_classification
+        else []
+    )
     nodes = list(baseline)
     proposals = []
     groups = defaultdict(list)
     for index, line in enumerate(lines):
+        source_l1 = known_l1.get((line.order_id, line.line_id))
+        if source_l1 is not None:
+            if source_l1 not in {node.id for node in baseline}:
+                raise ValueError("L1 sorgente non presente nella baseline selezionata")
+            proposals.append(
+                {
+                    "assignment": asdict(
+                        Assignment(
+                            line.order_id,
+                            line.line_id,
+                            version,
+                            l1_id=source_l1,
+                            status="proposed",
+                            evidence=(line.source_ref,),
+                        )
+                    ),
+                    "l1_score": None,
+                    "l1_margin": None,
+                    "candidates": [],
+                    "l1_origin": "source_baseline_mapping",
+                    "reason": "l1_from_source",
+                }
+            )
+            groups[source_l1].append(index)
+            continue
         vector = cache.get(line.embedding_text, "classification")
         ranking = sorted(
             [
@@ -200,6 +231,7 @@ def discover(
             ).encode()
         ).hexdigest(),
         "thresholds_calibrated": False,
+        "source_l1_preserved": len(known_l1),
         "auto_approved": 0,
         "summary": {
             "lines": len(lines),

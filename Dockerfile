@@ -13,6 +13,7 @@ CMD ["python", "-m", "unittest", "discover", "-s", "tests", "-v"]
 
 FROM base AS api
 COPY --from=uv /uv /usr/local/bin/uv
+COPY scripts/run_corpus.py scripts/run_corpus.py
 COPY pyproject.toml uv.lock ./
 ARG INSTALL_ANALYTICS=false
 RUN if [ "$INSTALL_ANALYTICS" = "true" ]; then \

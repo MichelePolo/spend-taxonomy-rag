@@ -1,4 +1,4 @@
-"""Mostra il piano; scarica pesi soltanto passando --download (da usare in futuro)."""
+"""Mostra il piano; scarica e verifica i pesi soltanto passando --download."""
 
 import argparse
 import hashlib

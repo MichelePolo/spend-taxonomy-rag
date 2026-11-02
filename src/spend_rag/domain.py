@@ -13,7 +13,7 @@ class OrderLine:
     source_ref: str
     supplier: str = ""
     amount: Decimal | None = None
-    currency: str = "EUR"
+    currency: str | None = "EUR"
 
     def __post_init__(self) -> None:
         for field in ("order_id", "line_id", "description", "source_ref"):
@@ -21,7 +21,9 @@ class OrderLine:
                 raise ValueError(f"Campo obbligatorio vuoto: {field}")
         if self.amount is not None and not self.amount.is_finite():
             raise ValueError("Importo non finito")
-        if len(self.currency) != 3 or not self.currency.isalpha() or not self.currency.isupper():
+        if self.currency is not None and (
+            len(self.currency) != 3 or not self.currency.isalpha() or not self.currency.isupper()
+        ):
             raise ValueError("Valuta attesa come codice di tre lettere maiuscole")
 
     @property

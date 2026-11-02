@@ -1,9 +1,9 @@
 # Regole di lavoro
 
-- L'utente ha avviato l'implementazione. Inferenza, download dei pesi, build Docker
-  e job ML reali rimangono separati dallo sviluppo finché ci sono vincoli di risorse.
-- GPU occupata e RAM limitata: verifiche di default con `make check`; niente
-  parallelismo di test, import Torch/Transformers o esecuzione di setup upstream.
+- L'utente ha liberato le risorse e autorizzato la prosecuzione: download dei pesi,
+  build Docker e inferenza locale possono essere eseguiti esplicitamente.
+- Verifiche di default con `make check`; test seriali, niente import Torch/Transformers
+  o esecuzione di setup upstream. Controllare memoria e porte prima dei job reali.
 - Non committare ordini reali, tassonomie aziendali, segreti, database o pesi.
   Usare `data/`, `models/`, `artifacts/` e fixture sintetiche versionate.
 - L4 è il testo originale della riga ordine. Le normalizzazioni vanno in campi separati.

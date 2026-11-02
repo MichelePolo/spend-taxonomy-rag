@@ -71,7 +71,7 @@ services:
       - --parallel
       - "1"
       - --threads
-      - "2"
+      - ${EMBEDDING_THREADS:-2}
       - --n-gpu-layers
       - "0"
     volumes: ["./models:/models:ro"]
@@ -80,8 +80,8 @@ services:
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-    mem_limit: 2g
-    cpus: 2
+    mem_limit: ${EMBEDDING_MEMORY_LIMIT:-2g}
+    cpus: ${EMBEDDING_CPUS:-2}
     healthcheck:
       test: [CMD, curl, --fail, --silent, http://localhost:8080/health]
       interval: 30s
