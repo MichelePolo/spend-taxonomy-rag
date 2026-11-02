@@ -80,14 +80,9 @@ class VectorCache:
         manifest = serialize(self.manifest(text, task))
         key = hashlib.sha256(manifest.encode()).hexdigest()
         with connect(self.repository.path) as db:
-            row = db.execute("SELECT * FROM vector_cache WHERE cache_key=?", (key,)).fetchone()
-            if row:
-                if row["manifest"] != manifest or row["dimensions"] != self.spec.dimensions:
-                    raise ValueError("Manifest cache incoerente")
-                if len(row["vector"]) != self.spec.dimensions * 4:
-                    raise ValueError("Vettore cache corrotto")
-                values = struct.unpack(f"<{self.spec.dimensions}f", row["vector"])
-                return normalize(list(values), self.spec.dimensions)
+            cached = self._read_cached(db, manifest, key)
+            if cached is not None:
+                return cached
             if not compute:
                 return None
             vectors = self.encoder.encode([text], task=task)
@@ -103,6 +98,26 @@ class VectorCache:
                 )
             return vector
 
+    def _read_cached(self, db, manifest: str, key: str) -> list[float] | None:
+        row = db.execute("SELECT * FROM vector_cache WHERE cache_key=?", (key,)).fetchone()
+        if row is None:
+            return None
+        if row["manifest"] != manifest or row["dimensions"] != self.spec.dimensions:
+            raise ValueError("Manifest cache incoerente")
+        if len(row["vector"]) != self.spec.dimensions * 4:
+            raise ValueError("Vettore cache corrotto")
+        values = struct.unpack(f"<{self.spec.dimensions}f", row["vector"])
+        return normalize(list(values), self.spec.dimensions)
+
+    def _documents(self, lines):
+        # Una connessione per scansione: niente migliaia di aperture SQLite per query.
+        # Non mantiene un insieme di vettori in RAM né una transazione di scrittura.
+        with connect(self.repository.path) as db:
+            for line in lines:
+                manifest = serialize(self.manifest(line.embedding_text, "document"))
+                key = hashlib.sha256(manifest.encode()).hexdigest()
+                yield line, self._read_cached(db, manifest, key)
+
     def index(self, task: Task = "document", progress: Callable | None = None) -> dict:
         lines = self.repository.lines()
         cached = 0
@@ -117,9 +132,7 @@ class VectorCache:
 
     def coverage(self) -> dict:
         lines = self.repository.lines()
-        indexed = sum(
-            self.get(line.embedding_text, "document", compute=False) is not None for line in lines
-        )
+        indexed = sum(vector is not None for _, vector in self._documents(lines))
         return {
             "lines": len(lines),
             "indexed": indexed,
@@ -135,8 +148,7 @@ class VectorCache:
             return []
         vector = None
         hits = []
-        for line in lines:
-            document = self.get(line.embedding_text, "document", compute=False)
+        for line, document in self._documents(lines):
             if document is None:
                 raise IndexNotReadyError("Indice incompleto: eseguire index prima della ricerca")
             if vector is None:
