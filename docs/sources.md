@@ -1,7 +1,9 @@
 # Fonti e versioni
 
-Ricognizione: 1 novembre 2026. Fonti consultate direttamente e codice originale
-scaricato; nessun modello o runtime compilato è stato scaricato/eseguito.
+Ricognizione iniziale: 1 novembre 2026. In quella fase furono consultate le fonti
+e scaricato il codice, senza modelli o runtime compilati. Successivamente sono
+stati eseguiti download verificato, build Docker e inferenza CPU reale. Per lo
+stato attuale vedere [architettura](architecture.md) e [portabilità](portability.md).
 
 | Riferimento | Versione / uso |
 | --- | --- |

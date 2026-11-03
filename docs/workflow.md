@@ -1,5 +1,10 @@
 # Workflow operativo del backend
 
+Questa pagina è il riferimento dei comandi e degli endpoint. Per l'interfaccia
+browser vedere [guida all'uso](user-guide.md); per i flussi di ingresso vedere
+[ingestion](ingestion.md). [Metodo tassonomie](taxonomy-method.md) distingue
+scoperta statistica, definizioni concettuali e revisione.
+
 ## Import e baseline (nessuna inferenza)
 
 Da CLI usare `import-csv` e `import-taxonomy`, quindi `index-status`. Da API:

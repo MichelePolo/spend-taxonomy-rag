@@ -3,6 +3,19 @@
 Catalogo locale per esplorare righe di ordini di acquisto nella tassonomia
 **L1 → L2 → L3 → L4**, con interfaccia web, ricerca testuale e semantica e fonti verificabili.
 
+## Documentazione
+
+L'[indice della documentazione](docs/README.md) raccoglie le guide del progetto:
+
+- [Architettura e diagrammi C4 in Mermaid](docs/architecture.md), con viste di
+  contesto, container, componenti, codice e deployment.
+- [Ingestion](docs/ingestion.md) e [origine delle tassonomie](docs/taxonomy-method.md).
+- [Guida all'uso](docs/user-guide.md) e [aggiunta di documenti e nuovi dati](docs/adding-content.md).
+- [Portabilità, backup e ripristino](docs/portability.md).
+- [Analisi funzionale](docs/functional-analysis.md) e [analisi tecnica](docs/technical-analysis.md).
+
+Le guide descrivono le funzionalità implementate e distinguono le estensioni future.
+
 ## Stato dell'implementazione
 
 - Import CSV canonico, anteprima e deduplicazione per ID ordine/riga.

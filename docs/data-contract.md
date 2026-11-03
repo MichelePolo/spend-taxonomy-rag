@@ -65,9 +65,11 @@ vengono rifiutati: il mapping verso lo schema deve essere esplicito.
 ## Gerarchia
 
 `config/taxonomy.example.json` è un esempio sintetico, non una proposta aziendale.
-L1 sarà importato con versione, ID stabili, etichette e definizioni, eventuali
-codici legacy, esempi e confini delle categorie. L2 e L3 avranno ID indipendenti
-dalle etichette, padre obbligatorio al livello precedente e provenienza del run.
+L1 viene importato con versione, ID, etichette e definizioni. Il contratto attuale
+non prevede campi strutturati per codici legacy, esempi e confini: questi possono
+essere documentati nella descrizione o richiedono un'estensione esplicita.
+L2 e L3 hanno ID distinti dalle etichette, padre obbligatorio al livello precedente
+e provenienza del run; gli ID statistici dipendono dai membri del gruppo.
 La gerarchia deve essere aciclica; il vincolo sui livelli impedisce cicli.
 
 L4 è una riga ordine collegata al percorso, non un nodo di catalogo generato.
@@ -89,3 +91,7 @@ di L1. Proposte automatiche di merge/split L1 e mapping tra cataloghi restano fu
 
 I dati reali vanno in `data/` e non nelle fixture. La riproducibilità su GitHub
 si basa esclusivamente su esempi sintetici.
+
+Per ordine delle operazioni e semantica delle transazioni vedere
+[ingestion](ingestion.md). Per il registro prodotti, le alternative e la differenza
+tra clustering e categorie navigabili vedere [metodo tassonomie](taxonomy-method.md).
