@@ -16,9 +16,11 @@ COPY --from=uv /uv /usr/local/bin/uv
 COPY scripts/run_corpus.py scripts/run_corpus.py
 COPY pyproject.toml uv.lock ./
 ARG INSTALL_ANALYTICS=false
-RUN if [ "$INSTALL_ANALYTICS" = "true" ]; then \
-      uv sync --frozen --no-dev --extra api --extra analytics --no-editable; \
-    else uv sync --frozen --no-dev --extra api --no-editable; fi
+ARG INSTALL_INGESTION=false
+RUN set -- --extra api; \
+    if [ "$INSTALL_ANALYTICS" = "true" ]; then set -- "$@" --extra analytics; fi; \
+    if [ "$INSTALL_INGESTION" = "true" ]; then set -- "$@" --extra ingestion; fi; \
+    uv sync --frozen --no-dev "$@" --no-editable
 RUN groupadd --gid 10001 app && useradd --uid 10001 --gid app --no-create-home app \
     && mkdir -p /app/data && chown app:app /app/data
 ENV PATH="/app/.venv/bin:$PATH"

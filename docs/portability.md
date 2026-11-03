@@ -1,5 +1,9 @@
 # Portabilità del progetto e del database
 
+Per trasferire l'installazione completa su Windows/WSL2 senza Internet usare il
+[pacchetto offline](offline-windows.md): immagini Docker esportate, backup coerente,
+pesi verificati e script di avvio sono preparati da `scripts/prepare_offline.py`.
+
 ## Che cosa trasferire
 
 | Elemento | Posizione | Serve per |

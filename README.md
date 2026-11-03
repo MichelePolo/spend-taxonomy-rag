@@ -12,6 +12,7 @@ L'[indice della documentazione](docs/README.md) raccoglie le guide del progetto:
 - [Ingestion](docs/ingestion.md) e [origine delle tassonomie](docs/taxonomy-method.md).
 - [Guida all'uso](docs/user-guide.md) e [aggiunta di documenti e nuovi dati](docs/adding-content.md).
 - [Portabilità, backup e ripristino](docs/portability.md).
+- [Installazione completamente offline su Windows/WSL2](docs/offline-windows.md).
 - [Analisi funzionale](docs/functional-analysis.md) e [analisi tecnica](docs/technical-analysis.md).
 
 Le guide descrivono le funzionalità implementate e distinguono le estensioni future.

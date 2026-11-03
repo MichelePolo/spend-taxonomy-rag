@@ -17,6 +17,7 @@ check: test
 	docker compose --profile dev --profile test --profile inference config --quiet
 	docker compose -f compose.yaml -f compose.host-embeddings.yaml --profile inference config --quiet
 	docker compose -f compose.yaml -f compose.local-data.yaml --profile dev config --quiet
+	LOCAL_UID=1000 LOCAL_GID=1000 OFFLINE_API_IMAGE=spend-api:test OFFLINE_EMBEDDING_IMAGE=spend-embeddings:test OFFLINE_MODEL_SHA256=synthetic docker compose -f docker/offline/compose.yaml config --quiet
 demo:
 	$(PYTHON) -m spend_rag.cli validate-csv fixtures/orders.synthetic.csv
 doctor:

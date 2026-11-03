@@ -1,0 +1,86 @@
+name: spend-rag-offline
+services:
+  api:
+    image: ${OFFLINE_API_IMAGE:?Immagine API mancante}
+    pull_policy: never
+    platform: linux/amd64
+    init: true
+    user: "${LOCAL_UID:?Usare offline.sh}:${LOCAL_GID:?Usare offline.sh}"
+    ports: ["127.0.0.1:${API_PORT:-0}:8000"]
+    environment:
+      SPEND_DATA_DIR: /app/data
+      ENABLE_INFERENCE: "true"
+      EMBEDDING_BASE_URL: http://embeddings:8080
+      EMBEDDING_MODEL: embeddinggemma-2
+      EMBEDDING_DIMENSIONS: "768"
+      EMBEDDING_REVISION: ${OFFLINE_MODEL_SHA256:?Checksum modello mancante}
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      NUMBA_NUM_THREADS: "1"
+      NUMBA_CACHE_DIR: /tmp/numba
+      UV_OFFLINE: "true"
+    volumes:
+      - ./data:/app/data
+      - ./:/workspace:ro
+      - ./incoming:/incoming:ro
+      - ./exports:/exports
+    depends_on:
+      embeddings:
+        condition: service_healthy
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: ${API_MEMORY_LIMIT:-2g}
+    cpus: ${API_CPUS:-2}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  embeddings:
+    image: ${OFFLINE_EMBEDDING_IMAGE:?Immagine embedding mancante}
+    pull_policy: never
+    platform: linux/amd64
+    init: true
+    command:
+      - --model
+      - /models/embeddinggemma-2-Q8_0.gguf
+      - --alias
+      - embeddinggemma-2
+      - --embedding
+      - --pooling
+      - mean
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --ctx-size
+      - "8192"
+      - --batch-size
+      - "2048"
+      - --ubatch-size
+      - "2048"
+      - --parallel
+      - "1"
+      - --threads
+      - ${EMBEDDING_THREADS:-2}
+      - --n-gpu-layers
+      - "0"
+    volumes: ["./models:/models:ro"]
+    expose: ["8080"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: ${EMBEDDING_MEMORY_LIMIT:-2g}
+    cpus: ${EMBEDDING_CPUS:-2}
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, http://localhost:8080/health]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 120s
+networks:
+  default:
+    internal: true

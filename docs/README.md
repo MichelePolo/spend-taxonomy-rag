@@ -21,6 +21,7 @@ dall'installazione corrente e non sono fissati in queste guide.
 | Usare l'interfaccia e avviare il progetto | [Guida all'uso](user-guide.md) |
 | Aggiungere ordini, documenti o documentazione tecnica | [Aggiunta di contenuti](adding-content.md) |
 | Spostare, salvare e ripristinare il sistema | [Portabilità e database](portability.md) |
+| Installare su Windows/WSL2 senza Internet | [Pacchetto offline](offline-windows.md) |
 | Consultare campi e regole di validazione | [Contratto dati](data-contract.md) |
 | Usare endpoint, CLI e revisione | [Workflow e riferimento API](workflow.md) |
 | Verificare provenienza dello stack | [Fonti e versioni](sources.md) |
