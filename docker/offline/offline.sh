@@ -22,7 +22,7 @@ images() {
 url() {
   local address
   address="$("${compose[@]}" port api 8000)"
-  [[ -n "$address" ]] || fail 'API non avviata.'
+  [[ "$address" =~ ^127\.0\.0\.1:[1-9][0-9]*$ ]] || fail "Porta API non pubblicata: $address"
   echo "Aprire nel browser Windows: http://$address"
 }
 case "${1:-help}" in

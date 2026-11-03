@@ -7,6 +7,7 @@ services:
     init: true
     user: "${LOCAL_UID:?Usare offline.sh}:${LOCAL_GID:?Usare offline.sh}"
     ports: ["127.0.0.1:${API_PORT:-0}:8000"]
+    networks: [frontend, default]
     environment:
       SPEND_DATA_DIR: /app/data
       ENABLE_INFERENCE: "true"
@@ -82,5 +83,9 @@ services:
       retries: 24
       start_period: 120s
 networks:
+  frontend:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
   default:
     internal: true

@@ -6,7 +6,7 @@ proposte locali, pesi EmbeddingGemma, file originali, report e trascrizione del 
 Le immagini Docker includono API, interfaccia, llama.cpp CPU e librerie analytics
 e ingestion. Non occorrono Python, Git, compilatori o download sulla destinazione.
 L'inclusione delle librerie PDF/DOCX non aggiunge parser applicativi: i formati
-supportati rimangono quelli della [guida ingestion](docs/ingestion.md).
+supportati rimangono quelli della guida `docs/ingestion.md`.
 
 Questo documento viene copiato come `LEGGIMI-OFFLINE.md` nella radice del pacchetto.
 Nel repository, le altre guide si trovano in questa stessa directory `docs/`.
@@ -64,7 +64,9 @@ ricerche semantiche o revisioni il DB cambia legittimamente. Non rieseguire
 
 L'API ascolta soltanto su `127.0.0.1`, su una porta assegnata da Docker senza
 interferire con servizi esistenti. Gli embedding sono esposti solo nella rete
-Docker interna, che non ha accesso a Internet. Non sono necessarie API cloud.
+Docker interna, che non ha accesso a Internet. L'API ha inoltre una rete per
+pubblicare la porta locale, con masquerading disabilitato. Tutti i pesi e le
+dipendenze sono locali; non sono necessarie connessioni a servizi cloud.
 Se l'IT ha abilitato l'inoltro localhost standard di WSL2, l'URL è raggiungibile
 direttamente dal browser Windows.
 
