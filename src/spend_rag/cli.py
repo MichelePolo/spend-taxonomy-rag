@@ -6,6 +6,9 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
+from spend_rag.catalogue import Catalogue
+from spend_rag.catalogue import build as build_catalogue
+from spend_rag.catalogue import propose as propose_catalogue
 from spend_rag.discovery import DiscoveryConfig, discover
 from spend_rag.domain import Assignment, TaxonomyNode
 from spend_rag.ingestion import load_csv
@@ -26,6 +29,12 @@ def main() -> int:
     commands.add_parser("index-status", help="Copertura dell'indice senza inferenza")
     commands.add_parser("runs", help="Elenca le proposte persistite")
     commands.add_parser("taxonomies", help="Elenca versioni L1")
+    commands.add_parser("catalogues", help="Elenca cataloghi navigabili")
+    command = commands.add_parser(
+        "build-catalogue", help="Crea proposta e indice da definizioni locali"
+    )
+    command.add_argument("path", type=Path)
+    command.add_argument("--run-id", help="Usa un run esistente invece di generare una proposta")
     commands.add_parser(
         "import-sources", help="Importa il pacchetto XLSX e testo completo"
     ).add_argument("path", type=Path)
@@ -103,6 +112,12 @@ def main() -> int:
             }
         elif args.command == "taxonomies":
             result = repository.versions()
+        elif args.command == "catalogues":
+            result = Catalogue(repository).list()
+        elif args.command == "build-catalogue":
+            definition = json.loads(args.path.read_text(encoding="utf-8"))
+            run_id = args.run_id or propose_catalogue(repository, definition)
+            result = build_catalogue(repository, run_id, definition)
         elif args.command == "import-sources":
             result = import_bundle(args.path, repository.path)
         elif args.command == "source-report":

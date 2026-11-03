@@ -65,6 +65,35 @@ CREATE TABLE IF NOT EXISTS source_orders (
 CREATE TABLE IF NOT EXISTS source_imports (
     id TEXT PRIMARY KEY, report TEXT NOT NULL, created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS catalogues (
+    id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES runs(id),
+    definition TEXT NOT NULL, manifest TEXT NOT NULL, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS catalog_documents (
+    id INTEGER PRIMARY KEY, catalogue_id TEXT NOT NULL REFERENCES catalogues(id),
+    order_id TEXT NOT NULL, line_id TEXT NOT NULL, l1_id TEXT, l2_id TEXT, l3_id TEXT,
+    payload TEXT NOT NULL, UNIQUE(catalogue_id,order_id,line_id)
+);
+CREATE INDEX IF NOT EXISTS catalog_scope ON catalog_documents(catalogue_id,l1_id,l2_id,l3_id);
+CREATE TABLE IF NOT EXISTS catalog_entities (
+    catalogue_id TEXT NOT NULL REFERENCES catalogues(id), id TEXT NOT NULL,
+    payload TEXT NOT NULL, PRIMARY KEY(catalogue_id,id)
+);
+CREATE TABLE IF NOT EXISTS catalog_mentions (
+    document_id INTEGER NOT NULL REFERENCES catalog_documents(id), entity_id TEXT NOT NULL,
+    evidence TEXT NOT NULL, PRIMARY KEY(document_id,entity_id)
+);
+CREATE INDEX IF NOT EXISTS catalog_entity_lookup ON catalog_mentions(entity_id,document_id);
+CREATE TABLE IF NOT EXISTS catalog_node_links (
+    document_id INTEGER NOT NULL REFERENCES catalog_documents(id), node_id TEXT NOT NULL,
+    level INTEGER NOT NULL, relation TEXT NOT NULL, parent_id TEXT,
+    PRIMARY KEY(document_id,node_id)
+);
+CREATE INDEX IF NOT EXISTS catalog_node_lookup ON catalog_node_links(node_id,document_id);
+CREATE VIRTUAL TABLE IF NOT EXISTS catalog_fts USING fts5(
+    original, taxonomy, entities, supplier, identifiers,
+    tokenize='unicode61 remove_diacritics 2'
+);
 """
 
 
@@ -92,11 +121,11 @@ def connect(path: Path):
     try:
         db.execute("PRAGMA foreign_keys=ON")
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version not in (0, 1, 2, 3):
+        if version not in (0, 1, 2, 3, 4):
             raise ValueError("Versione database non supportata")
-        if version < 3:
+        if version < 4:
             # Migration additive: conserva righe e testo L4 dei database v1.
-            db.executescript("BEGIN IMMEDIATE;" + SCHEMA + "PRAGMA user_version=3; COMMIT;")
+            db.executescript("BEGIN IMMEDIATE;" + SCHEMA + "PRAGMA user_version=4; COMMIT;")
         yield db
     finally:
         db.close()

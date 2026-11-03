@@ -3,11 +3,14 @@
 import threading
 from contextlib import contextmanager
 from dataclasses import asdict
+from pathlib import Path
 
 from fastapi import FastAPI, Query
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 
 from spend_rag import __version__
+from spend_rag.catalogue import Catalogue
 from spend_rag.discovery import DiscoveryConfig, discover
 from spend_rag.domain import Assignment, TaxonomyNode
 from spend_rag.http_models import (
@@ -32,6 +35,9 @@ def create_app(settings: Settings | None = None, cache: VectorCache | None = Non
     repository = Repository(settings.database)
     cache = cache or build_cache(settings, repository)
     app = FastAPI(title="Spend Taxonomy RAG", version=__version__)
+    catalogue = Catalogue(repository)
+    static = Path(__file__).parent / "static"
+    app.mount("/static", StaticFiles(directory=static), name="static")
     lock = threading.Lock()
 
     @contextmanager
@@ -72,9 +78,73 @@ def create_app(settings: Settings | None = None, cache: VectorCache | None = Non
             "inference_enabled": settings.enable_inference,
         }
 
+    @app.get("/", include_in_schema=False)
+    def home():
+        return FileResponse(
+            static / "index.html",
+            headers={
+                "Content-Security-Policy": "default-src 'self'; script-src 'self'; "
+                "style-src 'self'; object-src 'none'; frame-ancestors 'none'",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
+
+    @app.get("/catalogues")
+    def catalogues():
+        return catalogue.list()
+
+    @app.get("/catalogues/{catalogue_id}")
+    def catalogue_info(catalogue_id: str):
+        return catalogue.info(catalogue_id)
+
+    @app.get("/catalogues/{catalogue_id}/search")
+    def catalogue_search(
+        catalogue_id: str,
+        q: str = Query("", max_length=2000),
+        l1_id: str | None = None,
+        l2_id: str | None = None,
+        l3_id: str | None = None,
+        entity_id: str | None = None,
+        offset: int = Query(0, ge=0),
+        limit: int = Query(25, ge=1, le=200),
+    ):
+        return catalogue.search(
+            catalogue_id,
+            q,
+            l1_id=l1_id,
+            l2_id=l2_id,
+            l3_id=l3_id,
+            entity_id=entity_id,
+            offset=offset,
+            limit=limit,
+        )
+
+    @app.get("/catalogues/{catalogue_id}/possible")
+    def catalogue_possible(
+        catalogue_id: str,
+        q: str = Query(min_length=1, max_length=2000),
+        l1_id: str | None = None,
+        l2_id: str | None = None,
+        l3_id: str | None = None,
+        entity_id: str | None = None,
+        limit: int = Query(10, ge=1, le=100),
+    ):
+        return catalogue.possible(
+            catalogue_id,
+            q,
+            cache,
+            l1_id=l1_id,
+            l2_id=l2_id,
+            l3_id=l3_id,
+            entity_id=entity_id,
+            limit=limit,
+        )
+
     @app.get("/capabilities")
     def capabilities() -> dict:
         return {
+            "catalogue_navigation": "available_after_build_catalogue",
+            "catalogue_text_search": "sqlite_fts5_without_inference",
             "csv_import": "available",
             "xlsx_source_bundle": "via_cli_import_sources",
             "taxonomy_generation": "requires_embeddings_and_analytics",

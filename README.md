@@ -1,7 +1,7 @@
 # Spend Taxonomy RAG
 
-Backend locale per classificare righe di ordini di acquisto in una tassonomia
-**L1 → L2 → L3 → L4**, con ricerca semantica e fonti verificabili.
+Catalogo locale per esplorare righe di ordini di acquisto nella tassonomia
+**L1 → L2 → L3 → L4**, con interfaccia web, ricerca testuale e semantica e fonti verificabili.
 
 ## Stato dell'implementazione
 
@@ -15,13 +15,19 @@ Backend locale per classificare righe di ordini di acquisto in una tassonomia
   etichette estratte dai termini del corpus, gestione di piccoli gruppi/outlier.
 - Revisione manuale, aggiunta L2/L3, storico delle modifiche e controllo dei conflitti.
 - Export JSON/CSV che conserva L4 esattamente, inclusi spazi e newline.
+- Interfaccia web a `/`: selettori L1/L2/L3 e prodotto, conteggi, paginazione,
+  suggerimenti ortografici e dettagli con evidenze e descrizione originale.
+- Cataloghi versionati con SQLite FTS5: ricerca in testo, etichette, definizioni,
+  alias, fornitori e identificativi. Nessun limite top-k per le corrispondenze testuali.
+- Prodotti, varianti e riferimenti tecnici distinti dalle attività di acquisto;
+  candidati semantici separati e filtrati prima del ranking.
 - Risposte **estrattive** con citazioni e astensione sotto soglia. Non è ancora
   configurato un LLM generativo per sintetizzare le risposte.
 
 I test verificano il flusso con dati sintetici e servizi controllati. Il vincolo
 iniziale sulle risorse è stato rimosso: import completo, build Docker e inferenza
 CPU con il modello reale sono stati eseguiti. Non sono dichiarate metriche di
-accuratezza sui dati aziendali. UI di prodotto, estrazione PDF/DOCX e supporto a
+accuratezza sui dati aziendali. Estrazione PDF/DOCX e supporto a
 layout Excel diversi dal pacchetto riconosciuto restano nel piano di sviluppo.
 
 | Livello | Regola |
@@ -30,6 +36,31 @@ layout Excel diversi dal pacchetto riconosciuto restano nel piano di sviluppo.
 | L2 | Famiglia proposta dai gruppi del corpus |
 | L3 | Sottofamiglia proposta dentro L2 |
 | L4 | Testo originale della singola riga d'ordine, con fonte |
+
+## Catalogo navigabile
+
+Le etichette grezze del clustering sono materiale di analisi. Per navigare il
+catalogo si preparano definizioni L2/L3 e termini di evidenza ricavati dal corpus,
+salvati come proposta locale, insieme a un registro di prodotti e alias. Il motore
+non incorpora una tassonomia aziendale fissa e non approva automaticamente le righe.
+
+```bash
+# Dopo import e analisi del corpus; il file reale resta escluso da Git
+.venv/bin/python -m spend_rag.cli build-catalogue data/catalogue/proposal.v1.json
+.venv/bin/python -m spend_rag.cli catalogues
+.venv/bin/python scripts/serve.py
+```
+
+Aprire l'URL stampato. La UI usa l'ultima versione del catalogo, anche nel container
+Docker dell'API. La ricerca testuale e i selettori funzionano senza modelli; il
+pulsante dei candidati semantici usa l'indice EmbeddingGemma già costruito.
+Le righe ambigue possono appartenere a più percorsi proposti; quelle prive di
+evidenza restano raggiungibili con **Da classificare**. La presenza di un prodotto
+nel testo non attesta l'acquisto di una licenza. Per descrizioni prive di riferimenti
+espliciti, i candidati semantici richiedono verifica e non garantiscono esaustività.
+
+Il [workflow](docs/workflow.md#catalogo-navigabile-e-ricerca-su-tutti-i-livelli)
+descrive definizioni, filtri, revisioni e rigenerazione delle versioni.
 
 ## Sviluppo e verifiche leggere
 

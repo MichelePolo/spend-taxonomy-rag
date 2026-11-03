@@ -111,3 +111,96 @@ I job sono sincroni. Nell'API un lock impedisce due job index/discover simultane
 nello stesso processo; usare il singolo worker predisposto. Non lanciare nello stesso
 momento job CLI concorrenti. Una discovery fallita non pubblica un run parziale;
 gli embedding completati restano in cache per il tentativo successivo.
+
+## Catalogo navigabile e ricerca su tutti i livelli
+
+`build-catalogue FILE.json` genera un run di proposte da definizioni locali e ne
+materializza un catalogo immutabile. Non esegue inferenza e non modifica L1 o L4.
+I termini e le definizioni vanno ricavati dall'analisi del corpus, con evidenze;
+non rappresentano una tassonomia universale né categorie già approvate.
+
+Struttura illustrativa del file (nomi e identificativi sintetici):
+
+```json
+{
+  "baseline_version": "company-v1",
+  "origin": "analisi_del_corpus_da_revisionare",
+  "families": [{
+    "id": "DEV", "parent_id": "SW", "label": "Sviluppo applicativo",
+    "description": "Realizzazione di funzionalità software",
+    "terms": ["sviluppo", "sviluppi", "development"],
+    "aliases": ["sviluppo", "development"],
+    "exclude": [],
+    "children": [{
+      "id": "DEV-WEB", "label": "Applicazioni web",
+      "description": "Interventi su applicazioni e portali web",
+      "terms": ["web", "portale"], "aliases": ["portali"]
+    }]
+  }],
+  "entities": [{
+    "id": "nebula", "label": "Nebula", "kind": "family",
+    "aliases": [], "references": ["GetNebulaProfile"]
+  }, {
+    "id": "nebula4", "label": "Nebula 4D", "kind": "product",
+    "aliases": ["Nebula4D"], "parent_id": "nebula"
+  }]
+}
+```
+
+Gli ID L1 e la versione devono esistere. Il generatore usa il mapping L1 delle
+sorgenti: le righe CSV senza mapping restano non assegnate. Per utilizzare un run
+esistente, anche dopo la revisione, passare `--run-id ID`; la baseline deve coincidere.
+`terms` richiede almeno una corrispondenza esplicita, normalizzata con confini di
+parola; `exclude` esclude il nodo. Un figlio richiede anche l'evidenza del padre.
+L4 non viene riscritto. Più attività o specializzazioni producono percorsi alternativi,
+visibili nei filtri; la scelta primaria resta vuota finché ambigua.
+
+Le entità supportano `kind` product, platform, technology o family. Gli alias
+condivisi da entità diverse e i cicli tra famiglie sono rifiutati. I riferimenti
+tecnici in `references` collegano un identificativo contestuale al prodotto con
+un'evidenza distinta; non diventano sinonimi inseriti in ogni riga del prodotto.
+Una variante fa comparire la riga nella famiglia, ma il filtro della variante non
+include automaticamente tutte le altre righe della famiglia.
+
+| Metodo / endpoint | Funzione |
+| --- | --- |
+| GET `/` | Interfaccia locale, senza risorse di terze parti |
+| GET `/catalogues` | Versioni, run di origine e conteggi |
+| GET `/catalogues/{id}` | Nodi ed entità della versione |
+| GET `/catalogues/{id}/search` | Ricerca testuale paginata e conteggi dei selettori |
+| GET `/catalogues/{id}/possible` | Candidati semantici aggiuntivi da verificare |
+
+`search` accetta `q`, `l1_id`, `l2_id`, `l3_id`, `entity_id`, `offset` e `limit`
+(1–200). Il totale è indipendente dalla dimensione della pagina; per enumerare
+le corrispondenze continuare con `offset` fino a `total`. Le parole della query,
+salvo articoli/preposizioni comuni, sono combinate in AND su testo originale,
+tassonomia, alias dei prodotti, fornitore e identificativi. La sintassi FTS fornita
+in input non viene eseguita. Accenti, maiuscole e separatori vengono normalizzati;
+le cifre si conservano. I suggerimenti di correzione richiedono una scelta dell'utente.
+
+Il valore `__unassigned__` seleziona righe prive di collegamenti al livello,
+nel ramo del padre selezionato. I conteggi di un selettore tengono conto di query,
+prodotto e livelli superiori; ignorano la propria selezione e i discendenti.
+I percorsi alternativi possono sovrapporsi: i conteggi non sono additivi.
+Le ricerche non restituiscono duplicati della stessa identità ordine/riga, mentre
+occorrenze originali distinte restano distinte anche se hanno testo identico.
+
+`possible` richiede una query e usa gli stessi filtri, applicandoli **prima** del
+ranking. Esclude le corrispondenze già restituibili da `search`, limita i candidati
+con `limit` (1–100) e dichiara `exhaustive:false`. Il coseno non è una probabilità;
+non garantisce il recupero di tutte le descrizioni ambigue. Le verifiche su menzioni
+esplicite misurano la copertura di quelle menzioni, non l'accuratezza semantica.
+
+SQLite migra additivamente allo schema 4, con FTS5 e tabelle di collegamento; non
+serve un servizio vettoriale o graph esterno. I vettori restano nella cache SQLite
+esistente. La build del catalogo è atomica e idempotente per contenuto e algoritmo.
+Le versioni preservano nodi, descrizioni, evidenze e revisioni del run al momento
+della build. Dopo una revisione, rigenerare con `--run-id`: la nuova versione non
+riutilizza percorsi alternativi superati dalla revisione. Le versioni precedenti
+restano consultabili. Nuovi ordini richiedono una nuova proposta/run e un catalogo
+aggiornato; l'interfaccia non incorpora silenziosamente righe successive allo snapshot.
+
+Definizioni aziendali, evidenze, snapshot e risultati delle verifiche sul corpus
+restano in `data/` e `artifacts/`, esclusi da Git. Il ripristino di un backup schema 3
+richiede anche una versione del codice compatibile; un'API precedente non legge
+il database migrato.

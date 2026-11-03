@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Catalogo acquisti</title>
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/static/style.css" />
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <a href="/" class="brand">SPEND / EXPLORER</a
+      ><span class="badge">Workspace locale</span>
+    </header>
+    <main>
+      <div class="intro">
+        <p class="eyebrow">INTELLIGENCE ACQUISTI</p>
+        <h1>Il catalogo, esplorabile.</h1>
+        <p>
+          Cerca un prodotto, un’attività o una descrizione. Naviga dalla spend
+          category alla riga d’ordine.
+        </p>
+      </div>
+      <div class="metrics" id="metrics"></div>
+      <form id="search-form">
+        <label for="query">Cerca in tutti i livelli</label>
+        <div class="searchbar">
+          <input
+            id="query"
+            type="search"
+            maxlength="2000"
+            placeholder="Es. GIANOS, migrazione, Oracle…"
+            autocomplete="off"
+          /><button type="submit">Cerca</button>
+        </div>
+        <p class="hint">
+          Testo originale, categorie, alias dei prodotti, fornitori e
+          identificativi. Più parole restringono la ricerca.
+        </p>
+      </form>
+      <div class="workspace">
+        <aside>
+          <div class="filter-head">
+            <h2>Esplora il catalogo</h2>
+            <button id="reset" class="text-button" type="button">Azzera</button>
+          </div>
+          <label for="l1">L1 · Spend category</label
+          ><select id="l1">
+            <option value="">Tutte le categorie</option></select
+          ><label for="l2">L2 · Famiglia di attività</label
+          ><select id="l2">
+            <option value="">Tutte le famiglie</option></select
+          ><label for="l3">L3 · Specializzazione</label
+          ><select id="l3">
+            <option value="">Tutte le specializzazioni</option></select
+          ><label for="entity">Prodotto o tecnologia</label
+          ><select id="entity">
+            <option value="">Tutti i prodotti</option>
+          </select>
+          <div class="notice">
+            <strong>Una tassonomia da revisionare</strong>
+            <p>
+              L1 conserva la baseline aziendale. L2 e L3 sono proposte dal
+              corpus. Una riga può comparire in più attività: i conteggi non si
+              sommano.
+            </p>
+            <p>
+              Il prodotto è una menzione nel testo; non implica l’acquisto di
+              una licenza.
+            </p>
+          </div>
+        </aside>
+        <section class="results" aria-labelledby="result-title">
+          <div class="result-head">
+            <h2 id="result-title">Caricamento catalogo…</h2>
+            <span id="page-info"></span>
+          </div>
+          <p id="status" role="status" aria-live="polite"></p>
+          <div id="suggestions"></div>
+          <div id="items"></div>
+          <nav class="pagination" aria-label="Pagine dei risultati">
+            <button id="prev" type="button" class="secondary">
+              ← Precedenti</button
+            ><button id="next" type="button" class="secondary">
+              Successivi →
+            </button>
+          </nav>
+          <section class="semantic">
+            <div>
+              <h2>Estendi la ricerca</h2>
+              <p>
+                Recupera descrizioni semanticamente vicine, anche senza
+                corrispondenza testuale. Sono candidati da verificare, non un
+                elenco esaustivo.
+              </p>
+            </div>
+            <button id="possible" class="secondary" type="button" disabled>
+              Cerca candidati semantici
+            </button>
+            <p id="semantic-status" role="status"></p>
+            <div id="possible-items"></div>
+          </section>
+        </section>
+      </div>
+      <footer id="version">
+        Catalogo locale · L4 conserva il testo originale
+      </footer>
+    </main>
+    <dialog id="detail">
+      <div class="dialog-head">
+        <h2>Dettaglio della riga</h2>
+        <button id="close-detail" class="secondary" type="button">
+          Chiudi
+        </button>
+      </div>
+      <div id="detail-content"></div>
+    </dialog>
+  </body>
+</html>

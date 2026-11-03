@@ -140,10 +140,19 @@ class VectorCache:
             "embedding": asdict(self.spec),
         }
 
-    def search(self, query: str, *, top_k: int = 5, min_score: float = -1.0) -> list[dict]:
+    def search(
+        self,
+        query: str,
+        *,
+        top_k: int = 5,
+        min_score: float = -1.0,
+        allowed_keys: set[tuple[str, str]] | None = None,
+    ) -> list[dict]:
         if not query.strip() or not 1 <= top_k <= 100 or not -1 <= min_score <= 1:
             raise ValueError("Query o parametri di ricerca non validi")
         lines = self.repository.lines()
+        if allowed_keys is not None:
+            lines = [line for line in lines if (line.order_id, line.line_id) in allowed_keys]
         if not lines:
             return []
         vector = None
