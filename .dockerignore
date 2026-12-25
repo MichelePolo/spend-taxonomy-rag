@@ -3,7 +3,6 @@ official_sources
 .venv
 __pycache__
 **/__pycache__
-references
 data
 models
 artifacts

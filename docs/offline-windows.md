@@ -2,7 +2,7 @@
 
 Il pacchetto trasferisce l'installazione esistente: codice e documentazione,
 database SQLite con cataloghi, tassonomie, revisioni, sorgenti e indici,
-proposte locali, pesi EmbeddingGemma, file originali, report e trascrizione del video.
+proposte locali, pesi EmbeddingGemma, file originali e report.
 Le immagini Docker includono API, interfaccia, llama.cpp CPU e librerie analytics
 e ingestion. Non occorrono Python, Git, compilatori o download sulla destinazione.
 L'inclusione delle librerie PDF/DOCX non aggiunge parser applicativi: i formati
@@ -163,7 +163,7 @@ python3 scripts/prepare_offline.py \
 Prima della consegna sospendere i job e committare il codice. Il preparatore usa
 la Backup API anche per i DB nei report, verifica integrità e riferimenti, controlla
 il checksum dei pesi e l'architettura delle immagini. Esporta il codice tracciato
-e il submodule upstream, conservando le licenze; esclude `.git`, `.venv`, `.env`
+conservando le licenze; esclude `.git`, `.venv`, `.env`
 locali, cache Python e precedenti consegne. Produce `artifacts/offline/NOME/`,
 `NOME.tar.gz` e `NOME.tar.gz.sha256`, senza avviare servizi.
 

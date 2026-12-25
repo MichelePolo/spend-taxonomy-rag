@@ -31,7 +31,7 @@ sono elencati nelle [fonti](sources.md) e nella configurazione del progetto.
 
 I moduli sono sotto [`src/spend_rag`](../src/spend_rag/). Gli script in
 [`scripts/`](../scripts/) gestiscono avvio locale, pipeline corpus e recupero
-esplicito di modelli/trascrizione. I default di directory degli script sono relativi
+esplicito dei modelli. I default di directory degli script sono relativi
 al file; la CLI generica risolve `data/` rispetto alla directory di lavoro, salvo
 `SPEND_DATA_DIR` o `--db` espliciti.
 

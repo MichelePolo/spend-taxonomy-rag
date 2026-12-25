@@ -8,10 +8,9 @@ condividono i moduli applicativi; la CLI può essere eseguita anche senza API.
 Non sono presenti un database vettoriale esterno, un graph database, una coda job
 persistente o un LLM per generare risposte discorsive.
 
-Il riferimento [GemmaDesk](sources.md) è un submodule fissato e non modificato.
-Il nostro runtime adatta lo stack testuale: EmbeddingGemma 2 tramite llama.cpp,
-clustering UMAP/HDBSCAN, persistenza SQLite e interfaccia browser al posto del desktop Qt.
-Le funzionalità multimediali upstream non sono integrate.
+Il runtime del catalogo acquisti usa EmbeddingGemma 2 tramite llama.cpp,
+clustering UMAP/HDBSCAN, persistenza SQLite e un'interfaccia browser.
+Le revisioni dei componenti sono documentate nelle [fonti tecniche](sources.md).
 
 ## C4 livello 1 — Contesto
 

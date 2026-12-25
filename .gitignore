@@ -19,8 +19,6 @@ models/*
 !models/.gitkeep
 artifacts/*
 !artifacts/.gitkeep
-references/video/*
-!references/video/.gitkeep
 *.sqlite*
 *.gguf
 *.safetensors
