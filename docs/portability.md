@@ -28,16 +28,15 @@ preparato immagini o dipendenze e pesi prima di scollegare la rete.
 
 ## Avvio riproducibile su una macchina nuova
 
-Recuperare il repository e il commit associato al backup, inclusi i submodule.
+Recuperare il repository e il commit associato al backup.
 Trasferire dati privati e pesi fuori da Git, con i permessi appropriati.
 Ricreare `.env` da `.env.example` senza sovrascrivere configurazioni locali esistenti.
 
 ```bash
-git clone --recurse-submodules git@github.com:MichelePolo/spend-taxonomy-rag.git
+git clone git@github.com:MichelePolo/spend-taxonomy-rag.git
 cd spend-taxonomy-rag
 # Eventuale selezione del commit registrato insieme al backup:
 git checkout COMMIT_DEL_BACKUP
-git submodule update --init --recursive
 ```
 
 Dopo il ripristino del database in `./data`, il catalogo testuale può partire con:

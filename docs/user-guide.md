@@ -80,7 +80,7 @@ sull'host. I comandi seguenti sono per Linux/Bash; su Windows usare WSL2/Docker 
 considerare i limiti del [documento di portabilità](portability.md).
 
 ```bash
-git clone --recurse-submodules git@github.com:MichelePolo/spend-taxonomy-rag.git
+git clone git@github.com:MichelePolo/spend-taxonomy-rag.git
 cd spend-taxonomy-rag
 uv sync --frozen --extra api
 make check

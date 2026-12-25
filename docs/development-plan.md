@@ -2,7 +2,7 @@
 
 ## Implementato
 
-- Workspace Python, Docker/Compose, CI e fonti del video fissate.
+- Workspace Python, Docker/Compose, CI e revisioni dei componenti fissate.
 - Gestione porte automatica, loopback e inferenza disabilitata di default.
 - Import CSV con anteprima, idempotenza, conflitti atomici e conservazione L4.
 - Import completo XLSX/testo con provenienza per cella, baseline e report anomalie.
@@ -27,7 +27,7 @@ accuratezza semantica. La CI non installa analytics né accede ai dati aziendali
 1. Completare le definizioni della baseline L1 ricevuta. Confermare il
    namespace di ID ordine (società/anno se necessario), formati e unità riga.
 2. Estendere le misure già eseguite sul corpus completo e mantenere report locali
-   di tempi, memoria, copertura e ripartenza. Confrontare il comportamento con GemmaDesk.
+   di tempi, memoria, copertura e ripartenza.
 3. Revisionare UMAP/HDBSCAN sul corpus, confrontando stabilità, gruppi e outlier.
    Tarare soglie L1, margini e dimensioni minime dei gruppi su annotazioni reali.
 4. Estendere l'estrazione ad altri layout XLSX, PDF/DOCX e OCR, con hash documenti,

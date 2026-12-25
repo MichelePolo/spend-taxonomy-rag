@@ -161,16 +161,12 @@ def main() -> None:
     incomplete = bundle / "INCOMPLETE"
     incomplete.touch()
     print(f"Preparazione: {bundle}", flush=True)
-    paths = (
-        subprocess.check_output(["git", "ls-files", "-z", "--recurse-submodules"], cwd=ROOT)
-        .decode()
-        .split("\0")
-    )
+    paths = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
     for name in paths:
         if name and allowed(Path(name)) and (ROOT / name).is_file():
             copy_file(ROOT / name, bundle / name)
     state = backup_database(ROOT / "data/orders.sqlite3", bundle / "data/orders.sqlite3")
-    for dirname in ("data", "models", "official_sources", "artifacts", "references/video"):
+    for dirname in ("data", "models", "official_sources", "artifacts"):
         copy_tree(ROOT / dirname, bundle / dirname, excluded=output_base)
     shutil.copy2(ROOT / "docker/offline/compose.yaml", bundle / "compose.offline.yaml")
     shutil.copy2(ROOT / "docker/offline/offline.sh", bundle / "offline.sh")
@@ -191,7 +187,6 @@ def main() -> None:
     metadata = {
         "created_at": datetime.now(UTC).isoformat(),
         "commit": command("git", "rev-parse", "HEAD"),
-        "submodules": command("git", "submodule", "status"),
         "platform": "linux/amd64",
         "database": state,
         "model": lock,
